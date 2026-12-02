@@ -28,7 +28,7 @@ export default async function NewIssuePage({ searchParams }: PageProps<"/invento
   ]);
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <Link href="/inventory/issues" className="text-sm text-neutral-500 hover:text-neutral-900">← Xuất kho</Link>
       <h1 className="mb-4 mt-2 text-2xl font-bold tracking-tight">Phiếu xuất mới</h1>
       <BranchChips branches={branches} branchId={branchId} href={(id) => `?branch=${id}`} />

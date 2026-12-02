@@ -45,7 +45,7 @@ export default async function HandoverPage({ searchParams }: PageProps<"/handove
   const newHref = `/handover/new${branchId ? `?branch=${branchId}` : ""}`;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="w-full">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight">Bàn giao ca</h1>
         <div className="flex gap-2">

@@ -30,7 +30,7 @@ export default async function AttendancePage() {
 
   if (!mustClockIn(me)) {
     return (
-      <div className="mx-auto max-w-xl">
+      <div className="w-full">
         <Link href="/" className="text-sm text-neutral-500 hover:text-neutral-900">← Trang chủ</Link>
         <div className="card mt-4 p-6 text-center">
           <p className="text-4xl">🕐</p>
@@ -112,7 +112,7 @@ export default async function AttendancePage() {
       .reduce((total, r) => total + (paid(r) ?? 0), 0);
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <Link href="/" className="text-sm text-neutral-500 hover:text-neutral-900">← Trang chủ</Link>
       <h1 className="mb-5 mt-2 text-2xl font-bold tracking-tight">Chấm công</h1>
 

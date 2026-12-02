@@ -20,7 +20,7 @@ export default async function PayrollAdvancesPage() {
   const history = items.filter((i) => i.status !== "pending");
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <Link href="/" className="text-sm text-neutral-500 hover:text-neutral-900">← Trang chủ</Link>
       <h1 className="mb-4 mt-2 text-2xl font-bold tracking-tight">Ứng lương</h1>
       <PayrollNav active="advances" isAdmin={actor.role === "admin"} />

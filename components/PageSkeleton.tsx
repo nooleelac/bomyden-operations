@@ -1,7 +1,7 @@
 /** Khung trang hiện ngay khi chuyển trang, trong lúc máy chủ tải dữ liệu (dùng cho loading.tsx). */
-export default function PageSkeleton({ cards = 4, narrow = false }: { cards?: number; narrow?: boolean }) {
+export default function PageSkeleton({ cards = 4 }: { cards?: number; narrow?: boolean }) {
   return (
-    <div className={`animate-pulse ${narrow ? "mx-auto max-w-2xl" : ""}`} role="status" aria-label="Đang tải">
+    <div className="animate-pulse" role="status" aria-label="Đang tải">
       <div className="h-4 w-24 rounded bg-neutral-200" />
       <div className="mb-6 mt-3 h-8 w-56 max-w-full rounded-lg bg-neutral-200" />
       <div className="space-y-3">

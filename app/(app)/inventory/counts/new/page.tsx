@@ -27,7 +27,7 @@ export default async function NewCountPage({ searchParams }: PageProps<"/invento
   ]);
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <Link href="/inventory/counts" className="text-sm text-neutral-500 hover:text-neutral-900">← Kiểm kê</Link>
       <h1 className="mb-1 mt-2 text-2xl font-bold tracking-tight">Kiểm kê mới</h1>
       <p className="mb-4 text-sm text-neutral-500">

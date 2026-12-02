@@ -42,7 +42,7 @@ export default async function ReceiptDetailPage({ params, searchParams }: PagePr
   const posted = receipt.status === "posted";
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="w-full">
       <Link href="/inventory/receipts" className="text-sm text-neutral-500 hover:text-neutral-900">← Phiếu nhập</Link>
       {query.created && <p className="alert-success mt-3">✓ Đã lưu phiếu nhập và cộng vào tồn kho.</p>}
 

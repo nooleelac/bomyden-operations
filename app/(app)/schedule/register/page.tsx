@@ -20,7 +20,7 @@ export default async function RegisterPage({ searchParams }: PageProps<"/schedul
   const back = <Link href="/schedule" className="text-sm text-neutral-500 hover:text-neutral-900">← Lịch làm việc</Link>;
   if (!me.self_schedule) {
     return (
-      <div className="mx-auto max-w-2xl">
+      <div className="w-full">
         {back}
         <h1 className="mb-4 mt-2 text-2xl font-bold tracking-tight">Đăng ký ca</h1>
         <div className="card p-6 text-center text-sm text-neutral-500">
@@ -66,7 +66,7 @@ export default async function RegisterPage({ searchParams }: PageProps<"/schedul
   const coverage = (covRes?.data as Coverage | null) ?? null;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       {back}
       <h1 className="mb-1 mt-2 text-2xl font-bold tracking-tight">Đăng ký ca</h1>
       <p className="mb-4 text-sm text-neutral-500">Chọn giờ vào – giờ ra muốn làm (hoặc Nghỉ) cho từng ngày rồi bấm Gửi. Quản lý duyệt xong ca sẽ hiện trên lịch.</p>

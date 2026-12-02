@@ -27,7 +27,7 @@ export default async function MyPayslipPage({ params }: PageProps<"/payslips/[id
   const data = slip.data as unknown as PayslipData;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <Link href="/payslips" className="text-sm text-neutral-500 hover:text-neutral-900">← Phiếu lương của tôi</Link>
       <h1 className="mt-2 text-2xl font-bold tracking-tight">{periodLabel(slip.pay_period, slip.period_start, slip.period_end)}</h1>
       <p className="mb-5 text-sm text-neutral-500">Đã chốt lúc {formatDateTime(slip.finalized_at)}</p>

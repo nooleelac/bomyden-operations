@@ -116,7 +116,7 @@ export default async function ChecklistPage() {
   const finished = counted.filter((c) => ["done", "late", "failed"].includes(c.displayStatus)).length;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <Link href="/" className="text-sm text-neutral-500 hover:text-neutral-900">← Trang chủ</Link>
       <div className="mt-2 flex items-end justify-between gap-3">
         <div>

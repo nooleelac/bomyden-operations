@@ -30,7 +30,7 @@ export default async function IssueDetailPage({ params }: PageProps<"/inventory/
   const lines = [...issue.stock_issue_lines].sort((a, b) => a.line_no - b.line_no);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="w-full">
       <Link href="/inventory/issues" className="text-sm text-neutral-500 hover:text-neutral-900">← Xuất kho</Link>
       <div className="mb-4 mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>

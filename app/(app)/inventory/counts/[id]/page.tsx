@@ -28,7 +28,7 @@ export default async function CountDetailPage({ params }: PageProps<"/inventory/
   );
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="w-full">
       <Link href="/inventory/counts" className="text-sm text-neutral-500 hover:text-neutral-900">← Kiểm kê</Link>
       <h1 className="mt-2 text-2xl font-bold tracking-tight">Phiếu kiểm kê</h1>
       <p className="mb-4 text-sm text-neutral-500">

@@ -60,7 +60,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/request
   );
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="w-full">
       <Link href="/" className="text-sm text-neutral-500 hover:text-neutral-900">← Trang chủ</Link>
       <h1 className="mb-4 mt-2 text-2xl font-bold tracking-tight">Đơn xin phép</h1>
 

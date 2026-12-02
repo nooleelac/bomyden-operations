@@ -22,7 +22,7 @@ export default async function NotificationsPage() {
   const unread = data.filter((n) => !n.read_at).length;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <Link href="/" className="text-sm text-neutral-500 hover:text-neutral-900">← Trang chủ</Link>
       <h1 className="mb-4 mt-2 text-2xl font-bold tracking-tight">Thông báo</h1>
 

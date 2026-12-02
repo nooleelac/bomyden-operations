@@ -40,7 +40,7 @@ export default async function InventorySettingsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <Link href="/inventory" className="text-sm text-neutral-500 hover:text-neutral-900">← Kho</Link>
       <h1 className="mb-4 mt-2 text-2xl font-bold tracking-tight">Quyền nhập kho</h1>
       <InventoryNav active="settings" isManager isAdmin />

@@ -204,7 +204,7 @@ export default async function ManageSchedulePage({ searchParams }: PageProps<"/s
   const tabHref = (key: string) => "?" + new URLSearchParams({ tab: key, ...(branchId && { branch: branchId }), ...(weekStart !== currentWeek && { week: weekStart }) }).toString();
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="w-full">
       <Link href="/schedule" className="text-sm text-neutral-500 hover:text-neutral-900">← Lịch làm việc</Link>
       <h1 className="mb-4 mt-2 text-2xl font-bold tracking-tight">Xếp lịch & duyệt đơn</h1>
 

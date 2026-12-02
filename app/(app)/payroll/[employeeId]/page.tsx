@@ -59,7 +59,7 @@ export default async function PayslipDetailPage({ params, searchParams }: PagePr
   const nav = (s: string) => `/payroll/${employeeId}?start=${s}`;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <Link href={`/payroll?period=${profile.pay_period}&start=${start}`} className="text-sm text-neutral-500 hover:text-neutral-900">
         ← Bảng lương
       </Link>

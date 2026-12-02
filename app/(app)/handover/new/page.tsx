@@ -48,7 +48,7 @@ export default async function NewHandoverPage({ searchParams }: PageProps<"/hand
   });
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <Link href="/handover" className="text-sm text-neutral-500 hover:text-neutral-900">← Bàn giao ca</Link>
       <h1 className="mb-1 mt-2 text-2xl font-bold tracking-tight">Bàn giao ca</h1>
       <p className="mb-4 text-sm text-neutral-500">

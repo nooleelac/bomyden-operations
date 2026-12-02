@@ -24,7 +24,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     // --nav-h: chiều cao thanh điều hướng dưới trên điện thoại (thanh/thông báo cố định đặt phía trên nó)
     <div className="flex min-h-dvh flex-col [--nav-h:calc(4rem+env(safe-area-inset-bottom))] md:[--nav-h:0px]">
       <header className="sticky top-0 z-30 bg-header pt-[env(safe-area-inset-top)] text-header-fg shadow-sm">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:h-16">
+        <div className="flex h-14 items-center justify-between gap-3 px-4 sm:h-16">
           <Link href="/" className="flex min-w-0 items-center gap-2.5">
             <BrandMark branding={branding} size={36} className="ring-1 ring-current/15" />
             <span className="truncate text-base font-bold tracking-tight">{branding.brandName}</span>
@@ -53,7 +53,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       {/* Realtime cho mọi trang: dữ liệu liên quan thay đổi → tự cập nhật */}
       <LiveSync employeeId={employee.id} />
       <NetworkStatus />
-      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 pt-5 pb-[calc(var(--nav-h)+1.5rem)] sm:pt-8 md:pb-8">
+      <main className="w-full min-w-0 flex-1 px-4 pt-5 pb-[calc(var(--nav-h)+1.5rem)] sm:pt-8 md:pb-8">
         {children}
       </main>
 

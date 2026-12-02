@@ -35,7 +35,7 @@ export default async function HandoverDetailPage({ params }: PageProps<"/handove
   const status = HANDOVER_STATUS[h.status];
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <Link href="/handover" className="text-sm text-neutral-500 hover:text-neutral-900">← Bàn giao ca</Link>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <h1 className="text-2xl font-bold tracking-tight">Phiếu bàn giao ca</h1>

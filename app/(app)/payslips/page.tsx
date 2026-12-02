@@ -28,7 +28,7 @@ export default async function MyPayslipsPage() {
   const advances = advData as unknown as MySalaryAdvances;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <Link href="/" className="text-sm text-neutral-500 hover:text-neutral-900">← Trang chủ</Link>
       <h1 className="mb-5 mt-2 text-2xl font-bold tracking-tight">Phiếu lương của tôi</h1>
 

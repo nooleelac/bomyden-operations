@@ -27,7 +27,7 @@ export default async function PayrollSettingsPage() {
   if (!settings) throw new Error("Không tải được cài đặt lương.");
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <Link href="/" className="text-sm text-neutral-500 hover:text-neutral-900">← Trang chủ</Link>
       <h1 className="mb-4 mt-2 text-2xl font-bold tracking-tight">Cài đặt lương</h1>
       <PayrollNav active="settings" isAdmin />

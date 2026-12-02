@@ -433,7 +433,7 @@ export default function ManageChecklistView({ tab, report, templates, sets, bran
 
           {selected.size > 0 && (
             <div className="fixed inset-x-0 bottom-(--nav-h) z-40 border-t border-neutral-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
-              <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-3">
                 <span className="text-sm font-medium">Đã chọn {selected.size}</span>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => setSelected(new Set())} className="btn-secondary px-3 py-1.5">Bỏ chọn</button>

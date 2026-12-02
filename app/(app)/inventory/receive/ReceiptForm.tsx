@@ -742,7 +742,7 @@ export default function ReceiptForm({ branchId, branchName, draft, catalog, supp
       {showErrors && paymentError && <p className="alert-error">{paymentError}</p>}
 
       <div className="fixed inset-x-0 bottom-(--nav-h) z-20 border-t border-neutral-200 bg-white/95 p-3 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl gap-2">
+        <div className="flex gap-2">
           <button type="button" className="btn-secondary" onClick={onCancel} disabled={saving}>Hủy</button>
           <button type="button" className="btn-primary flex-1" onClick={submit} disabled={saving || lines.length === 0}>
             {saving ? "Đang lưu..." : `Lưu phiếu nhập · ${formatMoney(sum)}`}

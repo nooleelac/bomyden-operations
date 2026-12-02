@@ -12,7 +12,7 @@ export default async function BrandingPage() {
   const branding = await getBranding();
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="w-full">
       <Link href="/" className="text-sm text-neutral-500 hover:text-neutral-900">
         ← Trang chủ
       </Link>

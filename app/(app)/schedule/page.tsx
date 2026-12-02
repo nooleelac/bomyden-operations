@@ -38,7 +38,7 @@ export default async function SchedulePage({ searchParams }: PageProps<"/schedul
   if (weekRes.error) throw new Error("Không tải được lịch làm việc.");
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="w-full">
       <Link href="/" className="text-sm text-neutral-500 hover:text-neutral-900">← Trang chủ</Link>
       <div className="mb-4 mt-2 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight">Lịch làm việc</h1>

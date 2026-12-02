@@ -20,7 +20,7 @@ export default async function AccountPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <Link href="/" className="text-sm text-neutral-500 hover:text-neutral-900">
         ← Trang chủ
       </Link>
