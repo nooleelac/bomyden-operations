@@ -23,6 +23,20 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Desktop: trang trải full màn hình → phóng cỡ chữ gốc để chữ, khoảng cách, nút cân với bề ngang.
+   Mọi kích thước Tailwind tính bằng rem nên cả giao diện phóng theo. Điện thoại giữ nguyên 16px. */
+@media (min-width: 1024px) {
+  html {
+    font-size: 112.5%; /* 18px */
+  }
+}
+
+@media (min-width: 1600px) {
+  html {
+    font-size: 125%; /* 20px */
+  }
+}
+
 body {
   @apply bg-neutral-100 text-neutral-900 antialiased;
   /* Không bao giờ cuộn ngang cả trang trên điện thoại */
