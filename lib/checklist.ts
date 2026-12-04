@@ -94,6 +94,22 @@ export function taskAssignee(
   return primary;
 }
 
+/**
+ * Người BỊ TÍNH (KPI + phạt "không làm") nếu việc giao đích danh bỏ trống. Khớp với private.task_charged_to:
+ * người chính có đi làm (chấm công / có ca / đã tự đánh dấu việc) → người chính chịu, dù người thay được phép làm thay.
+ */
+export function taskChargedTo(
+  task: { primary_employee_id: string | null; backup_employee_id: string | null },
+  people: { onLeave: Set<string>; worked: Set<string> }
+): string | null {
+  const { primary_employee_id: primary, backup_employee_id: backup } = task;
+  if (!primary) return null;
+  const backupFree = backup !== null && !people.onLeave.has(backup);
+  if (people.onLeave.has(primary)) return backupFree ? backup : null;
+  if (backupFree && !people.worked.has(primary)) return backup;
+  return primary;
+}
+
 /** "1,15, 31" → [1, 15, 31] (bỏ trùng, chỉ nhận 1..31) */
 export function parseMonthDays(value: string): number[] | null {
   const items = value.split(/[\s,;]+/).filter(Boolean);

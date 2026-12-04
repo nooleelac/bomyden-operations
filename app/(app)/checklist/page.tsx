@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getRequestTime } from "@/lib/request-time";
 import { vnDateString, vnDayRange } from "@/lib/time";
-import { displayStatus, shiftCoversTask, taskAssignee } from "@/lib/checklist";
+import { displayStatus, shiftCoversTask, taskAssignee, taskChargedTo } from "@/lib/checklist";
 import { loadChecklistPeople } from "@/lib/checklist-people";
 import { signTaskPhotos } from "@/lib/task-photos";
 import ChecklistView from "./ChecklistView";
@@ -111,7 +111,9 @@ export default async function ChecklistPage() {
   const covering = cards.filter((c) => c.role === "backup" && (assignee.get(c.id) === me.id || c.completedAt));
   const handedOver = cards.filter((c) => c.role === "primary" && !mine.includes(c)).length;
 
-  const counted = [...mine, ...covering];
+  // Tiến độ khớp KPI: việc làm thay còn trống chỉ tính cho mình khi người chính không đi làm (taskChargedTo)
+  const chargedTo = new Map(tasks.map((t) => [t.id, t.by_shift ? null : taskChargedTo(t, people)]));
+  const counted = [...mine, ...covering.filter((c) => c.completedAt || chargedTo.get(c.id) === me.id)];
   const total = counted.length;
   const finished = counted.filter((c) => ["done", "late", "failed"].includes(c.displayStatus)).length;
 
