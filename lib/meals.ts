@@ -91,7 +91,7 @@ export function formatAmount(quantity: number, unit: string): string {
 export type MarketGroup = "protein" | "veg" | "spice";
 
 const PROTEIN = ["thịt", "sườn", "giò", "xương", "gà", "cá", "tôm", "mực", "bò", "trứng", "đậu hũ"];
-const SPICE = ["nước mắm", "đường", "dầu", "hạt nêm", "tiêu", "nước màu", "tương", "bột", "me", "me chua", "chao", "miến", "nấm mèo", "tôm khô", "rong biển", "muối", "nước tương", "giấm", "mật ong"];
+const SPICE = ["nước mắm", "đường", "dầu", "hạt nêm", "tiêu", "nước màu", "tương", "bột", "me", "me chua", "chao", "miến", "nấm mèo", "tôm khô", "rong biển", "muối", "nước tương", "giấm", "mật ong", "sa tế", "hoa hồi", "quế cây", "rượu trắng"];
 
 /** Xếp nguyên liệu vào nhóm để đi chợ theo khu: thịt cá trứng / rau củ / gia vị & đồ khô. */
 export function marketGroupOf(name: string): MarketGroup {
