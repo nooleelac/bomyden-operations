@@ -48,6 +48,7 @@ export default function DayMenuEditor({ branchId, date, selected, dishes, extra,
   return (
     <section className="card mb-4 p-4">
       <h2 className="text-sm font-semibold text-neutral-700">✏️ Sửa thực đơn ngày (QTV / Quản lý)</h2>
+      <p className="text-xs text-neutral-500">Mỗi bữa 2 món: 1 món mặn + 1 món canh hoặc rau xào (ngày ăn món nước thì chỉ 1 món).</p>
       {message && <p role="status" className={`mt-2 ${message.ok ? "alert-success" : "alert-error"}`}>{message.text}</p>}
 
       {dishes.length === 0 ? (

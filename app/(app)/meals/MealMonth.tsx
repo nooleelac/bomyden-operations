@@ -23,6 +23,8 @@ export type MonthDay = {
   extra: number;
 };
 
+const SKIP_NOTE = "Vậy thì hôm nay ăn mì tôm hoặc bánh mì với trứng nha cưng ^^!";
+
 type Props = {
   branchId: string;
   days: MonthDay[];
@@ -42,6 +44,8 @@ export default function MealMonth({ branchId, days, today, nowTime, deadline, ca
   const [busyDate, setBusyDate] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [showPast, setShowPast] = useState(false);
+  /** Vừa bấm "Không ăn" thành công ở ngày nào ("none" = Không ăn tất cả) → hiện lời nhắn đỏ */
+  const [skipNote, setSkipNote] = useState<string | null>(null);
 
   const open = (d: MonthDay) => d.dishes.length > 0 && !d.myAbsence && canSelfRegister(d.date, today, nowTime, deadline);
   const openDates = days.filter(open).map((d) => d.date);
@@ -52,6 +56,7 @@ export default function MealMonth({ branchId, days, today, nowTime, deadline, ca
       const result: SaveResult = await withNetworkGuard(registerMeal)(branchId, dates, eating);
       setMessage(result.message ? { ok: result.ok, text: result.message } : null);
       setBusyDate(null);
+      setSkipNote(result.ok && !eating ? busy : null);
       if (result.ok) router.refresh();
     });
   };
@@ -63,6 +68,7 @@ export default function MealMonth({ branchId, days, today, nowTime, deadline, ca
   return (
     <div className="space-y-3">
       {message && <p role="status" className={message.ok ? "alert-success" : "alert-error"}>{message.text}</p>}
+      {skipNote === "none" && <p role="status" className="font-semibold text-red-600">{SKIP_NOTE}</p>}
 
       {canRegister && openDates.length > 1 && (
         <div className="card flex flex-wrap items-center gap-2 p-3">
@@ -109,6 +115,9 @@ export default function MealMonth({ branchId, days, today, nowTime, deadline, ca
                     <p className="text-sm text-neutral-400">Chưa có thực đơn / không nấu</p>
                   )}
                   {d.note && <p className="text-xs text-neutral-500">📝 {d.note}</p>}
+                  {skipNote === d.date && d.mine === false && (
+                    <p role="status" className="mt-1 text-sm font-semibold text-red-600">{SKIP_NOTE}</p>
+                  )}
                   {showCounts && hasMeal && (
                     <p className="mt-1 text-xs text-neutral-600">
                       🍚 <strong>{d.eating + d.extra}</strong> suất ({d.eating} NV{d.extra ? ` + ${d.extra} thêm` : ""}) · {d.notEating} không ăn ·{" "}
