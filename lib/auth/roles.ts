@@ -50,6 +50,11 @@ export function canAccessInventory(employee: { role: EmployeeRole; can_receive_s
   return isManagerOrAdmin(employee.role) || employee.can_receive_stock;
 }
 
+/** Xem công thức món & danh sách đi chợ cơm nhân viên: QTV, Quản lý, Bếp chính (khớp private.can_view_meal_recipes ở DB). */
+export function canViewMealRecipes(role: EmployeeRole): boolean {
+  return role === "admin" || role === "manager" || role === "head_chef";
+}
+
 /** Người này có phải tự chấm công không. */
 export function mustClockIn(employee: { role: EmployeeRole; requires_attendance: boolean }): boolean {
   return employee.role !== "admin" && employee.requires_attendance;

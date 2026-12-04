@@ -184,3 +184,15 @@ npm run build
 - **Mức tối thiểu** theo chi nhánh: dưới mức → Tổng quan + lọc trên trang Kho + thông báo 9:00 hằng ngày (pg_cron `bomyden-low-stock`).
 - Giá vốn = giá nhập gần nhất sau VAT, chụp lại lúc lập phiếu.
 - **Nhắc công nợ NCC** 9:00 hằng ngày (pg_cron `bomyden-debt-reminder`): còn 3 ngày, đúng ngày đến hạn, quá hạn nhắc mỗi ngày đến khi trả xong — gộp 1 thông báo / chi nhánh cho QL + QTV.
+
+## Cơm nhân viên (`/meals`)
+
+- **1 bữa / ngày.** Nhân viên chọn **Ăn / Không ăn** từng ngày (hoặc "Ăn tất cả" các ngày còn mở). Hạn tự đăng ký / hủy: trước
+  **9:00** cùng ngày (QTV đổi ở cuối trang Cơm nhân viên, `meal_settings`). Sau hạn → QTV / QL chi nhánh sửa hộ (trang chi tiết ngày).
+  Ghi qua hàm `set_meal_registration` (bảng `meal_registrations` không cho ghi trực tiếp).
+- **Thư viện món + công thức dùng chung** (`meal_dishes`, `meal_dish_ingredients`): nguyên liệu gõ tên tự do, lượng cho **1 suất**,
+  cách nấu. Không liên kết Kho, không trừ tồn. Món đã từng xếp thực đơn chỉ "ngừng dùng", không xóa được.
+- **Thực đơn riêng từng chi nhánh** (`meal_days` + `meal_day_dishes`), kèm suất thêm & ghi chú ngày. "Chép tuần này đến hết tháng"
+  (`copy_meal_week`) để dùng thực đơn cố định xoay vòng theo tuần — chỉ điền ngày còn trống.
+- **Đi chợ** (`/meals/market`): Σ nguyên liệu 1 suất × (số NV đăng ký ăn + suất thêm), gộp cùng tên + đơn vị, chọn 1–14 ngày, tích đã mua, in.
+- **Quyền**: mọi NV xem thực đơn & đăng ký của mình; QTV / QL / Bếp chính xem công thức, số suất, danh sách đi chợ; QTV / QL sửa món & thực đơn.

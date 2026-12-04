@@ -1,0 +1,161 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { canSelfRegister, dayLabel, weekdayOf } from "@/lib/meals";
+import { withNetworkGuard } from "@/lib/action-state";
+import { registerMeal, type SaveResult } from "./actions";
+
+export type MonthDay = {
+  date: string;
+  dishes: { id: string; name: string }[];
+  note: string | null;
+  /** true = ăn, false = không ăn, null = chưa đăng ký */
+  mine: boolean | null;
+  eating: number;
+  notEating: number;
+  extra: number;
+};
+
+type Props = {
+  branchId: string;
+  days: MonthDay[];
+  today: string;
+  nowTime: string;
+  deadline: string;
+  canRegister: boolean;
+  manager: boolean;
+  showCounts: boolean;
+  staffCount: number;
+};
+
+/** Thực đơn cả tháng: mỗi ngày các món + nút Ăn / Không ăn; QL / Bếp chính thấy số suất. */
+export default function MealMonth({ branchId, days, today, nowTime, deadline, canRegister, manager, showCounts, staffCount }: Props) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [busyDate, setBusyDate] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [showPast, setShowPast] = useState(false);
+
+  const open = (d: MonthDay) => d.dishes.length > 0 && canSelfRegister(d.date, today, nowTime, deadline);
+  const openDates = days.filter(open).map((d) => d.date);
+
+  const run = (dates: string[], eating: boolean, busy: string) => {
+    setBusyDate(busy);
+    startTransition(async () => {
+      const result: SaveResult = await withNetworkGuard(registerMeal)(branchId, dates, eating);
+      setMessage(result.message ? { ok: result.ok, text: result.message } : null);
+      setBusyDate(null);
+      if (result.ok) router.refresh();
+    });
+  };
+
+  const past = days.filter((d) => d.date < today);
+  const visible = showPast ? days : days.filter((d) => d.date >= today);
+  const detailHref = (date: string) => `/meals/day/${date}?branch=${branchId}`;
+
+  return (
+    <div className="space-y-3">
+      {message && <p role="status" className={message.ok ? "alert-success" : "alert-error"}>{message.text}</p>}
+
+      {canRegister && openDates.length > 1 && (
+        <div className="card flex flex-wrap items-center gap-2 p-3">
+          <p className="mr-auto text-sm text-neutral-600">Đăng ký nhanh {openDates.length} ngày còn mở:</p>
+          <button type="button" className="btn-primary px-3 py-1.5 text-sm" disabled={pending} onClick={() => run(openDates, true, "all")}>
+            {busyDate === "all" ? "Đang lưu…" : "🍚 Ăn tất cả"}
+          </button>
+          <button type="button" className="btn-secondary px-3 py-1.5 text-sm" disabled={pending} onClick={() => run(openDates, false, "none")}>
+            {busyDate === "none" ? "Đang lưu…" : "Không ăn tất cả"}
+          </button>
+        </div>
+      )}
+
+      {past.length > 0 && (
+        <button type="button" className="text-sm text-neutral-500 hover:underline" onClick={() => setShowPast(!showPast)}>
+          {showPast ? "Ẩn các ngày đã qua" : `Hiện ${past.length} ngày đã qua`}
+        </button>
+      )}
+
+      {visible.length === 0 && <p className="card p-8 text-center text-neutral-500">Tháng này đã qua.</p>}
+
+      <ul className="space-y-2">
+        {visible.map((d) => {
+          const isToday = d.date === today;
+          const isPast = d.date < today;
+          const sunday = weekdayOf(d.date) === 0;
+          const editable = canRegister && open(d);
+          const hasMeal = d.dishes.length > 0;
+          return (
+            <li
+              key={d.date}
+              className={`card px-4 py-3 ${isToday ? "border-brand ring-1 ring-brand" : ""} ${isPast ? "opacity-60" : ""}`}
+            >
+              <div className="flex flex-wrap items-start gap-3">
+                <div className="w-20 shrink-0">
+                  <p className={`text-sm font-semibold ${sunday ? "text-red-600" : ""}`}>{dayLabel(d.date)}</p>
+                  {isToday && <p className="text-xs font-medium text-brand">Hôm nay</p>}
+                </div>
+
+                <div className="min-w-0 flex-1 basis-48">
+                  {hasMeal ? (
+                    <p className="text-sm">{d.dishes.map((x) => x.name).join(" · ")}</p>
+                  ) : (
+                    <p className="text-sm text-neutral-400">Chưa có thực đơn / không nấu</p>
+                  )}
+                  {d.note && <p className="text-xs text-neutral-500">📝 {d.note}</p>}
+                  {showCounts && hasMeal && (
+                    <p className="mt-1 text-xs text-neutral-600">
+                      🍚 <strong>{d.eating + d.extra}</strong> suất ({d.eating} NV{d.extra ? ` + ${d.extra} thêm` : ""}) · {d.notEating} không ăn ·{" "}
+                      {Math.max(0, staffCount - d.eating - d.notEating)} chưa đăng ký
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  {hasMeal && canRegister && (
+                    editable ? (
+                      <div className="inline-flex overflow-hidden rounded-lg border border-neutral-300 text-sm" role="group" aria-label={`Đăng ký ${dayLabel(d.date)}`}>
+                        <button
+                          type="button"
+                          disabled={pending}
+                          aria-pressed={d.mine === true}
+                          className={`px-3 py-1.5 font-medium ${d.mine === true ? "bg-brand text-brand-fg" : "bg-white text-neutral-700"}`}
+                          onClick={() => d.mine !== true && run([d.date], true, d.date)}
+                        >
+                          {busyDate === d.date ? "…" : "Ăn"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={pending}
+                          aria-pressed={d.mine === false}
+                          className={`border-l border-neutral-300 px-3 py-1.5 font-medium ${d.mine === false ? "bg-neutral-700 text-white" : "bg-white text-neutral-700"}`}
+                          onClick={() => d.mine !== false && run([d.date], false, d.date)}
+                        >
+                          Không ăn
+                        </button>
+                      </div>
+                    ) : (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                          d.mine === true ? "bg-green-100 text-green-800" : d.mine === false ? "bg-neutral-200 text-neutral-700" : "bg-amber-100 text-amber-800"
+                        }`}
+                      >
+                        {d.mine === true ? "Ăn" : d.mine === false ? "Không ăn" : "Chưa đăng ký"} · đã khóa
+                      </span>
+                    )
+                  )}
+                  {(manager || showCounts) && (
+                    <Link href={detailHref(d.date)} className="text-sm text-neutral-600 hover:underline">
+                      {manager && !hasMeal ? "Xếp món →" : "Chi tiết →"}
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

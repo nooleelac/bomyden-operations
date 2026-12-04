@@ -11,6 +11,33 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
+type MealSettingsRow = { id: boolean; register_deadline: string; updated_at: string; updated_by: string | null }
+type MealDishRow = {
+  id: string
+  name: string
+  category: string | null
+  instructions: string | null
+  is_active: boolean
+  created_at: string
+  created_by: string | null
+  updated_at: string
+  updated_by: string | null
+}
+type MealDishIngredientRow = { id: string; dish_id: string; name: string; quantity: number; unit: string; note: string | null; sort_order: number }
+type MealDayRow = {
+  id: string
+  branch_id: string
+  menu_date: string
+  extra_servings: number
+  note: string | null
+  created_at: string
+  created_by: string | null
+  updated_at: string
+  updated_by: string | null
+}
+type MealDayDishRow = { id: string; meal_day_id: string; dish_id: string; sort_order: number }
+type MealRegistrationRow = { branch_id: string; menu_date: string; employee_id: string; eating: boolean; updated_at: string; updated_by: string | null }
+
 type AttendanceRecordRow = {
   branch_id: string
   check_in_accuracy_m: number | null
@@ -1870,6 +1897,52 @@ export type Database = {
           },
         ]
       }
+      meal_settings: {
+        Row: MealSettingsRow
+        Insert: never
+        Update: Partial<Pick<MealSettingsRow, "register_deadline">>
+        Relationships: []
+      }
+      meal_dishes: {
+        Row: MealDishRow
+        Insert: { name: string; category?: string | null; instructions?: string | null; is_active?: boolean }
+        Update: Partial<Pick<MealDishRow, "name" | "category" | "instructions" | "is_active">>
+        Relationships: []
+      }
+      meal_dish_ingredients: {
+        Row: MealDishIngredientRow
+        Insert: { dish_id: string; name: string; quantity: number; unit: string; note?: string | null; sort_order?: number }
+        Update: Partial<Pick<MealDishIngredientRow, "name" | "quantity" | "unit" | "note" | "sort_order">>
+        Relationships: [
+          { foreignKeyName: "meal_dish_ingredients_dish_id_fkey"; columns: ["dish_id"]; isOneToOne: false; referencedRelation: "meal_dishes"; referencedColumns: ["id"] },
+        ]
+      }
+      meal_days: {
+        Row: MealDayRow
+        Insert: { branch_id: string; menu_date: string; extra_servings?: number; note?: string | null }
+        Update: Partial<Pick<MealDayRow, "extra_servings" | "note">>
+        Relationships: [
+          { foreignKeyName: "meal_days_branch_id_fkey"; columns: ["branch_id"]; isOneToOne: false; referencedRelation: "branches"; referencedColumns: ["id"] },
+        ]
+      }
+      meal_day_dishes: {
+        Row: MealDayDishRow
+        Insert: { meal_day_id: string; dish_id: string; sort_order?: number }
+        Update: Partial<Pick<MealDayDishRow, "sort_order">>
+        Relationships: [
+          { foreignKeyName: "meal_day_dishes_meal_day_id_fkey"; columns: ["meal_day_id"]; isOneToOne: false; referencedRelation: "meal_days"; referencedColumns: ["id"] },
+          { foreignKeyName: "meal_day_dishes_dish_id_fkey"; columns: ["dish_id"]; isOneToOne: false; referencedRelation: "meal_dishes"; referencedColumns: ["id"] },
+        ]
+      }
+      meal_registrations: {
+        Row: MealRegistrationRow
+        Insert: never
+        Update: never
+        Relationships: [
+          { foreignKeyName: "meal_registrations_branch_id_fkey"; columns: ["branch_id"]; isOneToOne: false; referencedRelation: "branches"; referencedColumns: ["id"] },
+          { foreignKeyName: "meal_registrations_employee_id_fkey"; columns: ["employee_id"]; isOneToOne: false; referencedRelation: "employees"; referencedColumns: ["id"] },
+        ]
+      }
       handover_item_staff: {
         Row: {
           handover_item_id: string
@@ -2143,6 +2216,14 @@ export type Database = {
           p_receipt_id: string
         }
         Returns: string
+      }
+      set_meal_registration: {
+        Args: { p_branch_id: string; p_dates: string[]; p_eating: boolean; p_employee_id?: string }
+        Returns: number
+      }
+      copy_meal_week: {
+        Args: { p_branch_id: string; p_source_monday: string; p_until: string }
+        Returns: number
       }
       create_shift_handover: {
         Args: { p_branch_id: string; p_note: string | null; p_lines: Json }
@@ -2670,3 +2751,6 @@ export type PaymentMethod = Database["public"]["Enums"]["payment_method"]
 export type SupplierPayment = Database["public"]["Tables"]["supplier_payments"]["Row"]
 
 export type HandoverStatus = Database["public"]["Enums"]["handover_status"]
+
+export type MealDish = MealDishRow
+export type MealDishIngredient = MealDishIngredientRow

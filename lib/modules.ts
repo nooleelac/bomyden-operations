@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import { canAccessInventory, canAccessPayroll, canManageAttendance, canManageEmployees, isAdmin, mustClockIn } from "@/lib/auth/roles";
+import { canAccessInventory, canViewMealRecipes, canAccessPayroll, canManageAttendance, canManageEmployees, isAdmin, mustClockIn } from "@/lib/auth/roles";
 import type { CurrentEmployee } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -48,6 +48,13 @@ export const getModules = cache(async (employee: CurrentEmployee): Promise<AppMo
     },
     isAdmin(employee.role) && { title: "Thương hiệu", short: "Thương hiệu", description: "Logo, tên app, màu sắc", href: "/settings/branding", icon: "🎨" },
     isAdmin(employee.role) && { title: "Nhật ký thao tác", short: "Nhật ký", description: "Ai đã thêm, sửa, xóa, duyệt gì — lúc nào", href: "/audit-log", icon: "📜" },
+    {
+      title: "Cơm nhân viên",
+      short: "Cơm NV",
+      description: canViewMealRecipes(employee.role) ? "Thực đơn tháng, đăng ký suất ăn, công thức, đi chợ" : "Thực đơn tháng, đăng ký ăn / không ăn",
+      href: "/meals",
+      icon: "🍱",
+    },
   ];
   return list.filter((m): m is AppModule => Boolean(m));
 });
