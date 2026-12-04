@@ -108,7 +108,12 @@ export default async function ChecklistPage() {
   // Việc của tôi: việc mình là người chính (trừ ngày mình nghỉ phép — đã chuyển cho người thay) + việc của ca mình
   const mine = cards.filter((c) => c.role === "shift" || (c.role === "primary" && (!meOnLeave || c.completedAt)));
   // Việc làm thay: khi người chính nghỉ / chưa đi làm, hoặc khi chính mình đã làm — tính như việc chính của mình
-  const covering = cards.filter((c) => c.role === "backup" && (assignee.get(c.id) === me.id || c.completedAt));
+  // (việc người chính đã tự làm thì ẩn — không phải việc mình làm thay)
+  const covering = cards.filter((c) => {
+    if (c.role !== "backup") return false;
+    const doneBy = tasks.find((t) => t.id === c.id)?.completed_by;
+    return doneBy ? doneBy === me.id : assignee.get(c.id) === me.id;
+  });
   const handedOver = cards.filter((c) => c.role === "primary" && !mine.includes(c)).length;
 
   // Tiến độ khớp KPI: việc đã đánh dấu tính cho người đánh dấu (completed_by);
