@@ -111,9 +111,14 @@ export default async function ChecklistPage() {
   const covering = cards.filter((c) => c.role === "backup" && (assignee.get(c.id) === me.id || c.completedAt));
   const handedOver = cards.filter((c) => c.role === "primary" && !mine.includes(c)).length;
 
-  // Tiến độ khớp KPI: việc làm thay còn trống chỉ tính cho mình khi người chính không đi làm (taskChargedTo)
-  const chargedTo = new Map(tasks.map((t) => [t.id, t.by_shift ? null : taskChargedTo(t, people)]));
-  const counted = [...mine, ...covering.filter((c) => c.completedAt || chargedTo.get(c.id) === me.id)];
+  // Tiến độ khớp KPI: việc đã đánh dấu tính cho người đánh dấu (completed_by);
+  // việc còn trống tính cho mình nếu là việc của mình / của ca mình, hoặc việc làm thay mà người chính không đi làm (taskChargedTo)
+  const byId = new Map(tasks.map((t) => [t.id, t]));
+  const counted = [...mine, ...covering].filter((c) => {
+    const t = byId.get(c.id)!;
+    if (t.completed_by) return t.completed_by === me.id;
+    return c.role !== "backup" || taskChargedTo(t, people) === me.id;
+  });
   const total = counted.length;
   const finished = counted.filter((c) => ["done", "late", "failed"].includes(c.displayStatus)).length;
 
