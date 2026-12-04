@@ -79,3 +79,30 @@ export function buildShoppingList(dishes: ShoppingDish[]): ShoppingLine[] {
   }
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, "vi"));
 }
+
+/** Lượng kèm đơn vị, tự đổi g → kg, ml → lít khi ≥ 1000 (dễ đọc khi đi chợ). */
+export function formatAmount(quantity: number, unit: string): string {
+  const u = unit.trim().toLowerCase();
+  if (u === "g" && quantity >= 1000) return `${formatQty(quantity / 1000)} kg`;
+  if (u === "ml" && quantity >= 1000) return `${formatQty(quantity / 1000)} lít`;
+  return `${formatQty(quantity)} ${unit}`;
+}
+
+export type MarketGroup = "protein" | "veg" | "spice";
+
+const PROTEIN = ["thịt", "sườn", "gà", "cá", "tôm", "mực", "bò", "trứng", "đậu hũ"];
+const SPICE = ["nước mắm", "đường", "dầu", "hạt nêm", "tiêu", "nước màu", "tương", "bột", "me", "me chua", "chao", "miến", "nấm mèo", "tôm khô", "rong biển", "muối", "nước tương"];
+
+/** Xếp nguyên liệu vào nhóm để đi chợ theo khu: thịt cá trứng / rau củ / gia vị & đồ khô. */
+export function marketGroupOf(name: string): MarketGroup {
+  const n = ` ${name.toLocaleLowerCase("vi").replace(/[^\p{L}\s]/gu, " ")} `;
+  if (SPICE.some((w) => n.includes(` ${w.trim()} `))) return "spice";
+  if (PROTEIN.some((w) => n.includes(` ${w} `))) return "protein";
+  return "veg";
+}
+
+export const MARKET_GROUP_LABELS: Record<MarketGroup, string> = {
+  protein: "Thịt · cá · trứng · đậu",
+  veg: "Rau · củ · trái",
+  spice: "Gia vị · đồ khô (xem kho trước)",
+};

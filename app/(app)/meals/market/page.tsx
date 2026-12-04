@@ -71,8 +71,15 @@ export default async function MarketPage({ searchParams }: PageProps<"/meals/mar
   return (
     <div className="w-full">
       <Link href={`/meals?branch=${branchId}`} className="text-sm text-neutral-500 hover:text-neutral-900 print:hidden">← Cơm nhân viên</Link>
-      <h1 className="mb-1 mt-2 text-2xl font-bold tracking-tight">🛒 Danh sách đi chợ</h1>
-      <p className="mb-4 text-sm text-neutral-500">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold tracking-tight">🛒 Danh sách đi chợ</h1>
+        {perDay.length > 0 && (
+          <Link href={`/print/meals?${new URLSearchParams({ branch: branchId, from, to, part: from === to ? "all" : "market" })}`} className="btn-primary">
+            🖨️ In phiếu 80mm
+          </Link>
+        )}
+      </div>
+      <p className="mb-4 mt-1 text-sm text-neutral-500">
         {branchName} · {from === to ? dayLabel(from) : `${dayLabel(from)} → ${dayLabel(to)}`} · tính theo số người đăng ký ăn + suất thêm
       </p>
 

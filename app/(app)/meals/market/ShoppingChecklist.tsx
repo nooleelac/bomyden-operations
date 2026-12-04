@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { formatQty, type ShoppingLine } from "@/lib/meals";
+import { formatAmount, type ShoppingLine } from "@/lib/meals";
 
-/** Danh sách nguyên liệu cần mua: tích "đã mua" khi đi chợ (chỉ trên máy này), in được. */
+/** Danh sách nguyên liệu cần mua: tích "đã mua" khi đi chợ (chỉ trên máy này). In giấy: trang /print/meals. */
 export default function ShoppingChecklist({ lines }: { lines: ShoppingLine[] }) {
   const [bought, setBought] = useState<Set<string>>(new Set());
   const key = (l: ShoppingLine) => `${l.name}|${l.unit}`;
@@ -23,9 +23,6 @@ export default function ShoppingChecklist({ lines }: { lines: ShoppingLine[] }) 
         <h2 className="text-sm font-semibold text-neutral-600">
           Cần mua ({lines.length}) {bought.size > 0 && <span className="font-normal">· đã mua {bought.size}</span>}
         </h2>
-        <button type="button" className="text-sm text-neutral-600 hover:underline print:hidden" onClick={() => window.print()}>
-          🖨️ In
-        </button>
       </div>
       <ul className="divide-y divide-neutral-100">
         {lines.map((l) => {
@@ -40,7 +37,7 @@ export default function ShoppingChecklist({ lines }: { lines: ShoppingLine[] }) 
                   <span className="block truncate text-xs text-neutral-500">{l.usedIn.join(", ")}</span>
                 </span>
                 <span className={`shrink-0 whitespace-nowrap font-semibold ${done ? "text-neutral-400" : ""}`}>
-                  {formatQty(l.quantity)} {l.unit}
+                  {formatAmount(l.quantity, l.unit)}
                 </span>
               </label>
             </li>

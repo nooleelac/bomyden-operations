@@ -72,7 +72,10 @@ export default async function MealDayPage({ params, searchParams }: PageProps<"/
           <p className="text-sm text-neutral-500">{branch.name}</p>
         </div>
         {menu.length > 0 && (
-          <Link href={`/meals/market?branch=${branchId}&from=${date}&to=${date}`} className="btn-primary">🛒 Danh sách đi chợ</Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/meals/market?branch=${branchId}&from=${date}&to=${date}`} className="btn-secondary">🛒 Đi chợ</Link>
+            <Link href={`/print/meals?branch=${branchId}&from=${date}&to=${date}`} className="btn-primary">🖨️ In phiếu 80mm</Link>
+          </div>
         )}
       </div>
 

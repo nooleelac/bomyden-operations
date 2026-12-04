@@ -91,7 +91,8 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
         {recipes && (
           <div className="flex flex-wrap gap-2">
             <Link href={`/meals/dishes`} className="btn-secondary">📖 Món & công thức</Link>
-            <Link href={`/meals/market?branch=${branchId}&from=${today}&to=${today}`} className="btn-primary">🛒 Đi chợ hôm nay</Link>
+            <Link href={`/meals/market?branch=${branchId}&from=${today}&to=${today}`} className="btn-secondary">🛒 Đi chợ hôm nay</Link>
+            <Link href={`/print/meals?branch=${branchId}&from=${today}&to=${today}`} className="btn-primary">🖨️ In phiếu hôm nay</Link>
           </div>
         )}
       </div>

@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { requireEmployee } from "@/lib/auth/session";
 import { canViewMealRecipes, isManagerOrAdmin } from "@/lib/auth/roles";
 import { createClient } from "@/lib/supabase/server";
-import { formatQty } from "@/lib/meals";
+import { formatAmount, formatQty } from "@/lib/meals";
 import DishActions from "./DishActions";
 
 export const metadata: Metadata = { title: "Công thức món" };
@@ -73,7 +73,7 @@ export default async function DishPage({ params, searchParams }: PageProps<"/mea
                   </td>
                   {servings > 1 && (
                     <td className="whitespace-nowrap px-4 py-2 text-right font-semibold">
-                      {formatQty(Number(i.quantity) * servings)} {i.unit}
+                      {formatAmount(Number(i.quantity) * servings, i.unit)}
                     </td>
                   )}
                 </tr>
