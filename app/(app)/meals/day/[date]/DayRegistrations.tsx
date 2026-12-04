@@ -3,9 +3,10 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { withNetworkGuard } from "@/lib/action-state";
+import { ABSENCE_LABELS, type AbsenceReason } from "@/lib/meals";
 import { registerMeal } from "../../actions";
 
-type Person = { id: string; name: string; role: string; eating: boolean | null };
+type Person = { id: string; name: string; role: string; eating: boolean | null; absence: AbsenceReason | null };
 
 /** Danh sách nhân viên ăn / không ăn / chưa đăng ký; QTV / QL sửa hộ (không giới hạn giờ). */
 export default function DayRegistrations({ branchId, date, people, canEdit }: { branchId: string; date: string; people: Person[]; canEdit: boolean }) {
@@ -25,9 +26,10 @@ export default function DayRegistrations({ branchId, date, people, canEdit }: { 
   };
 
   const groups: { title: string; list: Person[]; className: string }[] = [
-    { title: "Ăn", list: people.filter((p) => p.eating === true), className: "text-green-800" },
-    { title: "Chưa đăng ký", list: people.filter((p) => p.eating === null), className: "text-amber-800" },
-    { title: "Không ăn", list: people.filter((p) => p.eating === false), className: "text-neutral-600" },
+    { title: "Ăn", list: people.filter((p) => !p.absence && p.eating === true), className: "text-green-800" },
+    { title: "Chưa đăng ký", list: people.filter((p) => !p.absence && p.eating === null), className: "text-amber-800" },
+    { title: "Không ăn", list: people.filter((p) => !p.absence && p.eating === false), className: "text-neutral-600" },
+    { title: "Nghỉ / không có ca — tự động không tính suất", list: people.filter((p) => p.absence), className: "text-sky-800" },
   ];
 
   return (
@@ -49,9 +51,12 @@ export default function DayRegistrations({ branchId, date, people, canEdit }: { 
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
                     <div>
                       <p className="text-sm font-medium">{p.name}</p>
-                      <p className="text-xs text-neutral-500">{p.role}</p>
+                      <p className="text-xs text-neutral-500">
+                        {p.role}
+                        {p.absence && ` · ${ABSENCE_LABELS[p.absence]}${p.eating === true ? " (đã bấm Ăn)" : ""}`}
+                      </p>
                     </div>
-                    {canEdit && (
+                    {canEdit && !p.absence && (
                       <div className="flex gap-1.5">
                         <button
                           type="button"

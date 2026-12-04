@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { canSelfRegister, dayLabel, weekdayOf } from "@/lib/meals";
+import { ABSENCE_LABELS, canSelfRegister, dayLabel, weekdayOf, type AbsenceReason } from "@/lib/meals";
 import { withNetworkGuard } from "@/lib/action-state";
 import { registerMeal, type SaveResult } from "./actions";
 
@@ -13,8 +13,13 @@ export type MonthDay = {
   note: string | null;
   /** true = ăn, false = không ăn, null = chưa đăng ký */
   mine: boolean | null;
+  /** Mình nghỉ phép / không có ca ngày này → không tính suất */
+  myAbsence: AbsenceReason | null;
+  /** NV có đi làm và bấm Ăn */
   eating: number;
   notEating: number;
+  /** NV nghỉ / không có ca */
+  absent: number;
   extra: number;
 };
 
@@ -38,7 +43,7 @@ export default function MealMonth({ branchId, days, today, nowTime, deadline, ca
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [showPast, setShowPast] = useState(false);
 
-  const open = (d: MonthDay) => d.dishes.length > 0 && canSelfRegister(d.date, today, nowTime, deadline);
+  const open = (d: MonthDay) => d.dishes.length > 0 && !d.myAbsence && canSelfRegister(d.date, today, nowTime, deadline);
   const openDates = days.filter(open).map((d) => d.date);
 
   const run = (dates: string[], eating: boolean, busy: string) => {
@@ -107,14 +112,19 @@ export default function MealMonth({ branchId, days, today, nowTime, deadline, ca
                   {showCounts && hasMeal && (
                     <p className="mt-1 text-xs text-neutral-600">
                       🍚 <strong>{d.eating + d.extra}</strong> suất ({d.eating} NV{d.extra ? ` + ${d.extra} thêm` : ""}) · {d.notEating} không ăn ·{" "}
-                      {Math.max(0, staffCount - d.eating - d.notEating)} chưa đăng ký
+                      {d.absent > 0 && `${d.absent} nghỉ / không ca · `}
+                      {Math.max(0, staffCount - d.eating - d.notEating - d.absent)} chưa đăng ký
                     </p>
                   )}
                 </div>
 
                 <div className="flex shrink-0 flex-wrap items-center gap-2">
                   {hasMeal && canRegister && (
-                    editable ? (
+                    d.myAbsence ? (
+                      <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800">
+                        {ABSENCE_LABELS[d.myAbsence]} · không tính suất
+                      </span>
+                    ) : editable ? (
                       <div className="inline-flex overflow-hidden rounded-lg border border-neutral-300 text-sm" role="group" aria-label={`Đăng ký ${dayLabel(d.date)}`}>
                         <button
                           type="button"

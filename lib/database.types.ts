@@ -2225,6 +2225,10 @@ export type Database = {
         Args: { p_branch_id: string; p_source_monday: string; p_until: string }
         Returns: number
       }
+      meal_absences: {
+        Args: { p_branch_id: string; p_from: string; p_to: string }
+        Returns: { menu_date: string; employee_id: string; reason: string }[]
+      }
       create_shift_handover: {
         Args: { p_branch_id: string; p_note: string | null; p_lines: Json }
         Returns: string

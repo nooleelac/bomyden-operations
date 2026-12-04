@@ -5,6 +5,7 @@ import { canViewMealRecipes, isAdmin, isManagerOrAdmin } from "@/lib/auth/roles"
 import { getMyBranches } from "@/lib/branches";
 import { createClient } from "@/lib/supabase/server";
 import { isValidMonth, monthDates, monthLabel, shiftMonth } from "@/lib/meals";
+import { loadMealAbsences } from "@/lib/meals-data";
 import { vnDateString } from "@/lib/time";
 import BranchChips from "../inventory/BranchChips";
 import MealMonth, { type MonthDay } from "./MealMonth";
@@ -31,7 +32,7 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
   const recipes = canViewMealRecipes(me.role);
 
   const supabase = await createClient();
-  const [{ data: days, error }, { data: regs }, { data: settings }, { data: membership }, { data: staff }] = await Promise.all([
+  const [{ data: days, error }, { data: regs }, { data: settings }, { data: membership }, { data: staff }, absences] = await Promise.all([
     supabase
       .from("meal_days")
       .select("id, menu_date, extra_servings, note, meal_day_dishes(sort_order, dish:meal_dishes(id, name))")
@@ -54,6 +55,7 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
           .eq("branch_id", branchId)
           .eq("employee.is_active", true)
       : Promise.resolve({ data: null }),
+    loadMealAbsences(branchId, dates[0], dates[dates.length - 1]),
   ]);
   if (error) throw new Error("Không tải được thực đơn.");
 
@@ -68,16 +70,19 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
       .sort((a, b) => a.sort_order - b.sort_order)
       .map((x) => x.dish)
       .filter((d): d is { id: string; name: string } => Boolean(d));
-    const dayRegs = (regs ?? []).filter((r) => r.menu_date === date);
-    const mine = dayRegs.find((r) => r.employee_id === me.id);
-    const eating = dayRegs.filter((r) => r.eating).length;
+    const absent = absences.get(date);
+    // Người nghỉ / không có ca không tính vào Ăn hay Không ăn
+    const dayRegs = (regs ?? []).filter((r) => r.menu_date === date && !absent?.has(r.employee_id));
+    const mine = (regs ?? []).find((r) => r.menu_date === date && r.employee_id === me.id);
     return {
       date,
       dishes,
       note: day?.note ?? null,
       mine: mine ? mine.eating : null,
-      eating,
+      myAbsence: absent?.get(me.id) ?? null,
+      eating: dayRegs.filter((r) => r.eating).length,
       notEating: dayRegs.filter((r) => !r.eating).length,
+      absent: absent?.size ?? 0,
       extra: day?.extra_servings ?? 0,
     };
   });
@@ -99,7 +104,7 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
 
       <p className="alert-info mb-4">
         Chọn <strong>Ăn</strong> hoặc <strong>Không ăn</strong> cho từng ngày. Hạn đăng ký / hủy: <strong>trước {deadline}</strong> cùng ngày
-        — sau giờ này nhờ Quản lý sửa giúp.
+        — sau giờ này nhờ Quản lý sửa giúp. Ngày bạn <strong>nghỉ phép</strong> hoặc <strong>không có ca</strong> sẽ tự động không tính suất.
       </p>
 
       <BranchChips branches={branches} branchId={branchId} href={(id) => `?branch=${id}&month=${month}`} />

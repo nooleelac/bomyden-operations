@@ -7,6 +7,7 @@ import { getMyBranches } from "@/lib/branches";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, buildShoppingList, dayLabel, type ShoppingDish } from "@/lib/meals";
 import { isValidDateString, vnDateString } from "@/lib/time";
+import { countEating, loadMealAbsences } from "@/lib/meals-data";
 import BranchChips from "../../inventory/BranchChips";
 import ShoppingChecklist from "./ShoppingChecklist";
 
@@ -29,7 +30,7 @@ export default async function MarketPage({ searchParams }: PageProps<"/meals/mar
   if (to > addDays(from, MAX_DAYS - 1)) to = addDays(from, MAX_DAYS - 1);
 
   const supabase = await createClient();
-  const [{ data: days, error }, { data: regs }] = await Promise.all([
+  const [{ data: days, error }, { data: regs }, absences] = await Promise.all([
     supabase
       .from("meal_days")
       .select(
@@ -39,21 +40,22 @@ export default async function MarketPage({ searchParams }: PageProps<"/meals/mar
       .gte("menu_date", from)
       .lte("menu_date", to)
       .order("menu_date"),
-    supabase.from("meal_registrations").select("menu_date").eq("branch_id", branchId).eq("eating", true).gte("menu_date", from).lte("menu_date", to),
+    supabase.from("meal_registrations").select("menu_date, employee_id, eating").eq("branch_id", branchId).eq("eating", true).gte("menu_date", from).lte("menu_date", to),
+    loadMealAbsences(branchId, from, to),
   ]);
   if (error) throw new Error("Không tải được thực đơn.");
 
   const perDay = (days ?? [])
     .filter((d) => d.meal_day_dishes.length > 0)
     .map((d) => {
-      const eating = (regs ?? []).filter((r) => r.menu_date === d.menu_date).length;
+      const { eating, skipped } = countEating(regs ?? [], d.menu_date, absences);
       const servings = eating + d.extra_servings;
       const dishes = d.meal_day_dishes
         .slice()
         .sort((a, b) => a.sort_order - b.sort_order)
         .map((x) => x.dish)
         .filter((x): x is NonNullable<typeof x> => Boolean(x));
-      return { date: d.menu_date, eating, extra: d.extra_servings, servings, dishes };
+      return { date: d.menu_date, eating, skipped, extra: d.extra_servings, servings, dishes };
     });
 
   const shopping: ShoppingDish[] = perDay.flatMap((d) =>
@@ -123,6 +125,7 @@ export default async function MarketPage({ searchParams }: PageProps<"/meals/mar
                     {d.servings} suất
                     <span className="block text-right text-xs font-normal text-neutral-500">
                       {d.eating} NV{d.extra ? ` + ${d.extra}` : ""}
+                      {d.skipped > 0 && <span className="block">−{d.skipped} nghỉ / không ca</span>}
                     </span>
                   </span>
                 </li>

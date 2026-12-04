@@ -55,6 +55,10 @@ export function canSelfRegister(date: string, today: string, nowTime: string, de
   return nowTime < deadline.slice(0, 5);
 }
 
+/** NV vắng ngày đó → không tính suất dù đã bấm "Ăn". */
+export type AbsenceReason = "leave" | "no_shift";
+export const ABSENCE_LABELS: Record<AbsenceReason, string> = { leave: "Nghỉ phép", no_shift: "Không có ca" };
+
 /** Số đẹp: tối đa 2 chữ số thập phân, dấu phẩy kiểu Việt. */
 export function formatQty(value: number): string {
   return new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 }).format(value);

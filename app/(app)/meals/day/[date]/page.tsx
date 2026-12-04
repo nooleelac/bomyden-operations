@@ -6,6 +6,7 @@ import { canViewMealRecipes, isManagerOrAdmin, ROLE_LABELS } from "@/lib/auth/ro
 import { getMyBranches } from "@/lib/branches";
 import { createClient } from "@/lib/supabase/server";
 import { dayLabel, mondayOf, monthDates } from "@/lib/meals";
+import { loadMealAbsences } from "@/lib/meals-data";
 import { isValidDateString } from "@/lib/time";
 import DayMenuEditor from "./DayMenuEditor";
 import DayRegistrations from "./DayRegistrations";
@@ -27,7 +28,7 @@ export default async function MealDayPage({ params, searchParams }: PageProps<"/
   const manager = isManagerOrAdmin(me.role);
 
   const supabase = await createClient();
-  const [{ data: day, error }, { data: dishes }, { data: regs }, { data: staff }] = await Promise.all([
+  const [{ data: day, error }, { data: dishes }, { data: regs }, { data: staff }, absences] = await Promise.all([
     supabase
       .from("meal_days")
       .select("id, extra_servings, note, meal_day_dishes(sort_order, dish:meal_dishes(id, name, category))")
@@ -41,6 +42,7 @@ export default async function MealDayPage({ params, searchParams }: PageProps<"/
       .select("employee:employees!employee_branches_employee_id_fkey!inner(id, full_name, role, is_active)")
       .eq("branch_id", branchId)
       .eq("employee.is_active", true),
+    loadMealAbsences(branchId, date, date),
   ]);
   if (error) throw new Error("Không tải được thực đơn ngày.");
 
@@ -56,9 +58,11 @@ export default async function MealDayPage({ params, searchParams }: PageProps<"/
     .sort((a, b) => a.full_name.localeCompare(b.full_name, "vi"))
     .map((e) => {
       const reg = (regs ?? []).find((r) => r.employee_id === e.id);
-      return { id: e.id, name: e.full_name, role: ROLE_LABELS[e.role], eating: reg ? reg.eating : null };
+      return { id: e.id, name: e.full_name, role: ROLE_LABELS[e.role], eating: reg ? reg.eating : null, absence: absences.get(date)?.get(e.id) ?? null };
     });
-  const eating = people.filter((p) => p.eating === true).length;
+  const working = people.filter((p) => !p.absence);
+  const absent = people.length - working.length;
+  const eating = working.filter((p) => p.eating === true).length;
   const extra = day?.extra_servings ?? 0;
   const month = date.slice(0, 7);
   const monthEnd = monthDates(month).at(-1)!;
@@ -82,8 +86,9 @@ export default async function MealDayPage({ params, searchParams }: PageProps<"/
       <section className="card mb-4 p-4">
         <p className="text-3xl font-bold">{eating + extra} <span className="text-base font-medium text-neutral-500">suất</span></p>
         <p className="text-sm text-neutral-600">
-          {eating} nhân viên đăng ký ăn{extra ? ` + ${extra} suất thêm` : ""} · {people.filter((p) => p.eating === false).length} không ăn ·{" "}
-          {people.filter((p) => p.eating === null).length} chưa đăng ký
+          {eating} nhân viên đăng ký ăn{extra ? ` + ${extra} suất thêm` : ""} · {working.filter((p) => p.eating === false).length} không ăn ·{" "}
+          {absent > 0 && `${absent} nghỉ / không có ca · `}
+          {working.filter((p) => p.eating === null).length} chưa đăng ký
         </p>
       </section>
 
