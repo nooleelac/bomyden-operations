@@ -11,6 +11,7 @@ import LiveSync from "@/components/LiveSync";
 import NetworkStatus from "@/components/NetworkStatus";
 import BrandMark from "@/components/BrandMark";
 import BottomNav, { Avatar } from "@/components/BottomNav";
+import ScrollShell from "@/components/ScrollShell";
 
 // Mọi trang trong (app) phụ thuộc người đang đăng nhập → render theo từng request.
 export const instant = false;
@@ -21,8 +22,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const roleLabel = ROLE_LABELS[employee.role];
 
   return (
-    // --nav-h: chiều cao thanh điều hướng dưới trên điện thoại (thanh/thông báo cố định đặt phía trên nó)
-    <div className="flex min-h-dvh flex-col [--nav-h:calc(4rem+env(safe-area-inset-bottom))] md:[--nav-h:0px]">
+    // --nav-h: chiều cao thanh điều hướng dưới trên điện thoại (thanh/thông báo cố định đặt phía trên nó).
+    // Nội dung cuộn trong khung ScrollShell (không cuộn cả trang) — tránh lỗi iOS làm thanh cố định bị kẹt.
+    <ScrollShell className="flex h-dvh flex-col overflow-y-auto overscroll-y-contain [--nav-h:calc(4rem+env(safe-area-inset-bottom))] md:[--nav-h:0px]">
       <header className="sticky top-0 z-30 bg-header pt-[env(safe-area-inset-top)] text-header-fg shadow-sm">
         <div className="flex h-14 items-center justify-between gap-3 px-4 sm:h-16">
           <Link href="/" className="flex min-w-0 items-center gap-2.5">
@@ -58,7 +60,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       </main>
 
       <BottomNav nav={pickNavModules(modules)} modules={modules} fullName={employee.full_name} roleLabel={roleLabel} />
-    </div>
+    </ScrollShell>
   );
 }
 

@@ -39,7 +39,7 @@ export default function BottomNav({
     <>
       <nav
         aria-label="Điều hướng chính"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <ul className="mx-auto flex h-16 max-w-lg">
           {tabs.map((t) => {

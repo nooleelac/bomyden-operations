@@ -45,6 +45,19 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Trong app: nội dung cuộn trong khung #app-scroll (components/ScrollShell.tsx), trang không cuộn
+   → tránh lỗi Safari iOS 26 làm thanh menu dưới / nút Lưu cố định bị kẹt giữa màn hình sau khi đóng bàn phím. */
+html:has(#app-scroll),
+html:has(#app-scroll) body {
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Tự cuộn tới một mục (scrollIntoView) thì chừa chỗ cho thanh tiêu đề dính trên cùng */
+#app-scroll {
+  scroll-padding-top: calc(3.5rem + env(safe-area-inset-top));
+}
+
 /* Bảng đã có khung cuộn ngang riêng → giữ chữ trong ô nguyên vẹn */
 table {
   overflow-wrap: normal;
