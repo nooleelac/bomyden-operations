@@ -1943,6 +1943,16 @@ export type Database = {
           { foreignKeyName: "meal_registrations_employee_id_fkey"; columns: ["employee_id"]; isOneToOne: false; referencedRelation: "employees"; referencedColumns: ["id"] },
         ]
       }
+      meal_dish_skips: {
+        Row: { branch_id: string; menu_date: string; employee_id: string; dish_id: string; updated_at: string; updated_by: string | null }
+        Insert: never
+        Update: never
+        Relationships: [
+          { foreignKeyName: "meal_dish_skips_branch_id_fkey"; columns: ["branch_id"]; isOneToOne: false; referencedRelation: "branches"; referencedColumns: ["id"] },
+          { foreignKeyName: "meal_dish_skips_employee_id_fkey"; columns: ["employee_id"]; isOneToOne: false; referencedRelation: "employees"; referencedColumns: ["id"] },
+          { foreignKeyName: "meal_dish_skips_dish_id_fkey"; columns: ["dish_id"]; isOneToOne: false; referencedRelation: "meal_dishes"; referencedColumns: ["id"] },
+        ]
+      }
       handover_item_staff: {
         Row: {
           handover_item_id: string
@@ -2220,6 +2230,10 @@ export type Database = {
       set_meal_registration: {
         Args: { p_branch_id: string; p_dates: string[]; p_eating: boolean; p_employee_id?: string }
         Returns: number
+      }
+      set_meal_dish_choice: {
+        Args: { p_branch_id: string; p_date: string; p_dish_id: string; p_eating: boolean; p_employee_id?: string }
+        Returns: boolean
       }
       copy_meal_week: {
         Args: { p_branch_id: string; p_source_monday: string; p_until: string }

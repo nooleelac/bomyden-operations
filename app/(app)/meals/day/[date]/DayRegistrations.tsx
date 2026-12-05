@@ -4,12 +4,24 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { withNetworkGuard } from "@/lib/action-state";
 import { ABSENCE_LABELS, type AbsenceReason } from "@/lib/meals";
-import { registerMeal } from "../../actions";
+import { chooseMealDish, registerMeal } from "../../actions";
 
-type Person = { id: string; name: string; role: string; eating: boolean | null; absence: AbsenceReason | null };
+type Person = { id: string; name: string; role: string; eating: boolean | null; absence: AbsenceReason | null; skipped: string[] };
 
 /** Danh sách nhân viên ăn / không ăn / chưa đăng ký; QTV / QL sửa hộ (không giới hạn giờ). */
-export default function DayRegistrations({ branchId, date, people, canEdit }: { branchId: string; date: string; people: Person[]; canEdit: boolean }) {
+export default function DayRegistrations({
+  branchId,
+  date,
+  people,
+  dishes,
+  canEdit,
+}: {
+  branchId: string;
+  date: string;
+  people: Person[];
+  dishes: { id: string; name: string }[];
+  canEdit: boolean;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [busy, setBusy] = useState<string | null>(null);
@@ -19,6 +31,16 @@ export default function DayRegistrations({ branchId, date, people, canEdit }: { 
     setBusy(employeeId);
     startTransition(async () => {
       const result = await withNetworkGuard(registerMeal)(branchId, [date], eating, employeeId);
+      setMessage(result.ok ? null : result.message);
+      setBusy(null);
+      if (result.ok) router.refresh();
+    });
+  };
+
+  const toggleDish = (employeeId: string, dishId: string, eat: boolean) => {
+    setBusy(`${employeeId}:${dishId}`);
+    startTransition(async () => {
+      const result = await withNetworkGuard(chooseMealDish)(branchId, date, dishId, eat, employeeId);
       setMessage(result.ok ? null : result.message);
       setBusy(null);
       if (result.ok) router.refresh();
@@ -55,6 +77,32 @@ export default function DayRegistrations({ branchId, date, people, canEdit }: { 
                         {p.role}
                         {p.absence && ` · ${ABSENCE_LABELS[p.absence]}${p.eating === true ? " (đã bấm Ăn)" : ""}`}
                       </p>
+                      {!p.absence && p.eating === true && dishes.length > 1 && (canEdit || p.skipped.length > 0) && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {dishes.map((d) => {
+                            const eat = !p.skipped.includes(d.id);
+                            const cls = `rounded-full border px-2 py-0.5 text-xs ${
+                              eat ? "border-green-300 bg-green-50 text-green-900" : "border-neutral-300 bg-neutral-100 text-neutral-500 line-through"
+                            }`;
+                            return canEdit ? (
+                              <button
+                                key={d.id}
+                                type="button"
+                                disabled={pending}
+                                aria-pressed={eat}
+                                title={eat ? "Bấm để bỏ món này" : "Bấm để ăn lại món này"}
+                                className={cls}
+                                onClick={() => toggleDish(p.id, d.id, !eat)}
+                              >
+                                {eat ? "✓" : "✕"} {d.name}
+                                {busy === `${p.id}:${d.id}` && "…"}
+                              </button>
+                            ) : (
+                              <span key={d.id} className={cls}>{eat ? "✓" : "✕"} {d.name}</span>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                     {canEdit && !p.absence && (
                       <div className="flex gap-1.5">

@@ -4,10 +4,9 @@ import { redirect } from "next/navigation";
 import { requireEmployee } from "@/lib/auth/session";
 import { canViewMealRecipes } from "@/lib/auth/roles";
 import { getMyBranches } from "@/lib/branches";
-import { createClient } from "@/lib/supabase/server";
 import { addDays, buildShoppingList, dayLabel, type ShoppingDish } from "@/lib/meals";
 import { isValidDateString, vnDateString } from "@/lib/time";
-import { countEating, loadMealAbsences } from "@/lib/meals-data";
+import { loadMealPlan } from "@/lib/meals-data";
 import BranchChips from "../../inventory/BranchChips";
 import ShoppingChecklist from "./ShoppingChecklist";
 
@@ -29,44 +28,12 @@ export default async function MarketPage({ searchParams }: PageProps<"/meals/mar
   let to = isValidDateString(params.to) && params.to >= from ? params.to : from;
   if (to > addDays(from, MAX_DAYS - 1)) to = addDays(from, MAX_DAYS - 1);
 
-  const supabase = await createClient();
-  const [{ data: days, error }, { data: regs }, absences] = await Promise.all([
-    supabase
-      .from("meal_days")
-      .select(
-        "menu_date, extra_servings, meal_day_dishes(sort_order, dish:meal_dishes(id, name, meal_dish_ingredients(name, quantity, unit, note)))"
-      )
-      .eq("branch_id", branchId)
-      .gte("menu_date", from)
-      .lte("menu_date", to)
-      .order("menu_date"),
-    supabase.from("meal_registrations").select("menu_date, employee_id, eating").eq("branch_id", branchId).eq("eating", true).gte("menu_date", from).lte("menu_date", to),
-    loadMealAbsences(branchId, from, to),
-  ]);
-  if (error) throw new Error("Không tải được thực đơn.");
-
-  const perDay = (days ?? [])
-    .filter((d) => d.meal_day_dishes.length > 0)
-    .map((d) => {
-      const { eating, skipped } = countEating(regs ?? [], d.menu_date, absences);
-      const servings = eating + d.extra_servings;
-      const dishes = d.meal_day_dishes
-        .slice()
-        .sort((a, b) => a.sort_order - b.sort_order)
-        .map((x) => x.dish)
-        .filter((x): x is NonNullable<typeof x> => Boolean(x));
-      return { date: d.menu_date, eating, skipped, extra: d.extra_servings, servings, dishes };
-    });
-
+  const perDay = await loadMealPlan(branchId, from, to);
   const shopping: ShoppingDish[] = perDay.flatMap((d) =>
-    d.dishes.map((dish) => ({
-      dishName: dish.name,
-      servings: d.servings,
-      ingredients: dish.meal_dish_ingredients.map((i) => ({ ...i, quantity: Number(i.quantity) })),
-    }))
+    d.dishes.map((dish) => ({ dishName: dish.name, servings: dish.servings, ingredients: dish.ingredients }))
   );
   const lines = buildShoppingList(shopping);
-  const missingRecipe = [...new Set(perDay.flatMap((d) => d.dishes.filter((x) => x.meal_dish_ingredients.length === 0).map((x) => x.name)))];
+  const missingRecipe = [...new Set(perDay.flatMap((d) => d.dishes.filter((x) => x.ingredients.length === 0).map((x) => x.name)))];
   const link = (f: string, t: string) => `?${new URLSearchParams({ branch: branchId, from: f, to: t })}`;
   const branchName = branches.find((b) => b.id === branchId)?.name ?? "";
 
@@ -82,7 +49,7 @@ export default async function MarketPage({ searchParams }: PageProps<"/meals/mar
         )}
       </div>
       <p className="mb-4 mt-1 text-sm text-neutral-500">
-        {branchName} · {from === to ? dayLabel(from) : `${dayLabel(from)} → ${dayLabel(to)}`} · tính theo số người đăng ký ăn + suất thêm
+        {branchName} · {from === to ? dayLabel(from) : `${dayLabel(from)} → ${dayLabel(to)}`} · mỗi món tính theo số người đăng ký ăn món đó + suất thêm
       </p>
 
       <div className="print:hidden">
@@ -119,7 +86,9 @@ export default async function MarketPage({ searchParams }: PageProps<"/meals/mar
                 <li key={d.date} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
                   <div className="min-w-0">
                     <p className="font-medium">{dayLabel(d.date)}</p>
-                    <p className="text-neutral-600">{d.dishes.map((x) => x.name).join(" · ")}</p>
+                    <p className="text-neutral-600">
+                      {d.dishes.map((x) => (x.servings === d.servings ? x.name : `${x.name} (${x.servings} suất)`)).join(" · ")}
+                    </p>
                   </div>
                   <span className="shrink-0 font-semibold">
                     {d.servings} suất

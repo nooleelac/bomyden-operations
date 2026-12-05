@@ -39,6 +39,36 @@ export async function registerMeal(branchId: string, dates: string[], eating: bo
   return { ok: true, message: "" };
 }
 
+/**
+ * Ăn / không ăn 1 món trong ngày (NV tự chọn trước hạn; QTV / QL chọn hộ).
+ * Bỏ món cuối cùng = Không ăn cả ngày.
+ */
+export async function chooseMealDish(
+  branchId: string,
+  date: string,
+  dishId: string,
+  eating: boolean,
+  employeeId?: string
+): Promise<SaveResult & { dayEating?: boolean }> {
+  await requireEmployee();
+  const parsed = z
+    .object({ branchId: z.uuid(), date: dateSchema, dishId: z.uuid(), eating: z.boolean(), employeeId: z.uuid().optional() })
+    .safeParse({ branchId, date, dishId, eating, employeeId });
+  if (!parsed.success) return { ok: false, message: "Dữ liệu không hợp lệ." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("set_meal_dish_choice", {
+    p_branch_id: parsed.data.branchId,
+    p_date: parsed.data.date,
+    p_dish_id: parsed.data.dishId,
+    p_eating: parsed.data.eating,
+    ...(parsed.data.employeeId && { p_employee_id: parsed.data.employeeId }),
+  });
+  if (error) return { ok: false, message: friendlyDbError(error) };
+  revalidateMeals();
+  return { ok: true, message: "", dayEating: Boolean(data) };
+}
+
 // ---------------------------------------------------------------------
 // THỰC ĐƠN THEO NGÀY (QTV / QL chi nhánh — RLS kiểm tra)
 // ---------------------------------------------------------------------

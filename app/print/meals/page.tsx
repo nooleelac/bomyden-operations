@@ -7,6 +7,7 @@ import { getBranding } from "@/lib/branding";
 import { loadMealPlan } from "@/lib/meals-data";
 import { addDays, buildShoppingList, dayLabel, formatAmount, MARKET_GROUP_LABELS, marketGroupOf, type MarketGroup } from "@/lib/meals";
 import { isValidDateString, vnDateString } from "@/lib/time";
+import type { Receipt } from "@/lib/printer/receipt";
 import PrintToolbar from "./PrintToolbar";
 
 export const metadata: Metadata = { title: "In phiếu cơm nhân viên" };
@@ -36,17 +37,74 @@ export default async function PrintMealsPage({ searchParams }: PageProps<"/print
   const fixedServings = Number.isFinite(override) && override > 0 && override <= 500 ? override : null;
 
   const [plan, branding] = await Promise.all([loadMealPlan(branchId, from, to), getBranding()]);
-  const days = plan.map((d) => ({ ...d, servings: fixedServings ?? d.servings }));
+  // Số suất nhập tay áp dụng cho mọi món; không nhập thì mỗi món theo số người đăng ký ăn món đó
+  const days = plan.map((d) => ({
+    ...d,
+    servings: fixedServings ?? d.servings,
+    dishes: d.dishes.map((dish) => ({ ...dish, servings: fixedServings ?? dish.servings })),
+  }));
+  /** "Thịt kho 10 · Rau 12" — chỉ ghi số khi các món khác nhau */
+  const dishSummary = (d: (typeof days)[number]) =>
+    d.dishes.every((x) => x.servings === d.servings) ? d.dishes.map((x) => x.name).join(" · ") : d.dishes.map((x) => `${x.name} ${x.servings}`).join(" · ");
   const branchName = branches.find((b) => b.id === branchId)?.name ?? "";
   const totalServings = days.reduce((s, d) => s + d.servings, 0);
 
   const lines = buildShoppingList(
-    days.flatMap((d) => d.dishes.map((dish) => ({ dishName: dish.name, servings: d.servings, ingredients: dish.ingredients })))
+    days.flatMap((d) => d.dishes.map((dish) => ({ dishName: dish.name, servings: dish.servings, ingredients: dish.ingredients })))
   );
   const groups = (["protein", "veg", "spice"] as MarketGroup[])
     .map((g) => ({ group: g, lines: lines.filter((l) => marketGroupOf(l.name) === g) }))
     .filter((g) => g.lines.length > 0);
+  const printedAt = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }).format(new Date());
   const range = from === to ? `${dayLabel(from)}/${from.slice(0, 4)}` : `${dayLabel(from)} → ${dayLabel(to)}`;
+
+  // Cùng nội dung như HTML bên dưới, dạng khối — để in thẳng qua Bluetooth / Wi-Fi (xem lib/printer)
+  const receipt: Receipt = [];
+  if (days.length === 0) {
+    receipt.push({ t: "text", text: "Không có thực đơn trong ngày đã chọn.", align: "center" });
+  } else {
+    if (part !== "cook") {
+      receipt.push(
+        { t: "text", text: "PHIẾU ĐI CHỢ", align: "center", size: "lg" },
+        { t: "text", text: `${branding.brandName} · ${branchName}`, align: "center", size: "sm" },
+        { t: "text", text: range, align: "center", bold: true },
+        { t: "line", dashed: true }
+      );
+      for (const d of days) {
+        receipt.push({ t: "row", left: dayLabel(d.date), right: `${d.servings} suất`, bold: true });
+        receipt.push({ t: "text", text: dishSummary(d), size: "sm" });
+      }
+      if (days.length > 1) receipt.push({ t: "row", left: "Tổng", right: `${totalServings} suất` });
+      if (totalServings === 0) {
+        receipt.push({ t: "text", text: "Chưa có suất nào — nhập số suất ở thanh trên rồi in lại.", align: "center" });
+      } else {
+        for (const g of groups) {
+          receipt.push({ t: "heading", text: MARKET_GROUP_LABELS[g.group] });
+          for (const l of g.lines) receipt.push({ t: "row", left: l.name, right: formatAmount(l.quantity, l.unit), box: true });
+        }
+      }
+      receipt.push({ t: "line", dashed: true }, { t: "blank", label: "Người mua:" }, { t: "blank", label: "Tổng tiền:" });
+      receipt.push({ t: "text", text: `In lúc ${printedAt}`, align: "center", size: "sm" });
+      if (part === "all") receipt.push({ t: "cut" });
+    }
+    if (part !== "market") {
+      for (const d of days) {
+        receipt.push({ t: "text", text: "PHIẾU NẤU", align: "center", size: "lg" });
+        receipt.push({ t: "text", text: `${dayLabel(d.date)} · ${d.servings} suất`, align: "center", bold: true });
+        if (d.note) receipt.push({ t: "text", text: `Ghi chú: ${d.note}`, align: "center", size: "sm" });
+        for (const dish of d.dishes) {
+          receipt.push({ t: "heading", text: dish.servings === d.servings ? dish.name : `${dish.name} · ${dish.servings} suất` });
+          for (const i of dish.ingredients) {
+            receipt.push({ t: "row", left: `- ${i.name}${i.note ? ` (${i.note})` : ""}`, right: formatAmount(i.quantity * dish.servings, i.unit) });
+          }
+          for (const step of (dish.instructions ?? "").split("\n").map((x) => x.trim()).filter(Boolean)) {
+            receipt.push({ t: "text", text: step });
+          }
+        }
+        receipt.push({ t: "cut" });
+      }
+    }
+  }
 
   return (
     <>
@@ -83,6 +141,7 @@ export default async function PrintMealsPage({ searchParams }: PageProps<"/print
         part={part}
         servings={fixedServings}
         registered={plan.map((d) => ({ date: d.date, servings: d.servings }))}
+        receipt={receipt}
       />
 
       {days.length === 0 ? (
@@ -101,7 +160,7 @@ export default async function PrintMealsPage({ searchParams }: PageProps<"/print
                     <span className="name"><strong>{dayLabel(d.date)}</strong></span>
                     <span className="qty">{d.servings} suất</span>
                   </div>
-                  <p className="muted">{d.dishes.map((x) => x.name).join(" · ")}</p>
+                  <p className="muted">{dishSummary(d)}</p>
                 </div>
               ))}
               {days.length > 1 && <p className="row"><span className="name">Tổng</span><span className="qty">{totalServings} suất</span></p>}
@@ -124,7 +183,7 @@ export default async function PrintMealsPage({ searchParams }: PageProps<"/print
               <div className="dash" />
               <div className="row"><span>Người mua:</span><span className="blank" /></div>
               <div className="row"><span>Tổng tiền:</span><span className="blank" /></div>
-              <p className="muted center" style={{ marginTop: 4 }}>In lúc {new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }).format(new Date())}</p>
+              <p className="muted center" style={{ marginTop: 4 }}>In lúc {printedAt}</p>
               {part === "all" && <p className="scissor">✂ - - - - - - - - - - - - - - - - - - - -</p>}
             </section>
           )}
@@ -137,11 +196,11 @@ export default async function PrintMealsPage({ searchParams }: PageProps<"/print
                 {d.note && <p className="center muted">Ghi chú: {d.note}</p>}
                 {d.dishes.map((dish) => (
                   <div key={dish.id}>
-                    <h2>{dish.name}</h2>
+                    <h2>{dish.name}{dish.servings !== d.servings && ` · ${dish.servings} suất`}</h2>
                     {dish.ingredients.map((i, idx) => (
                       <div key={idx} className="row">
                         <span className="name">- {i.name}{i.note ? ` (${i.note})` : ""}</span>
-                        <span className="qty">{formatAmount(i.quantity * d.servings, i.unit)}</span>
+                        <span className="qty">{formatAmount(i.quantity * dish.servings, i.unit)}</span>
                       </div>
                     ))}
                     {dish.instructions && (

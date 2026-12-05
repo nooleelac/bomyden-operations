@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { errorMessage, printReceipt } from "@/lib/printer/print";
+import type { Receipt } from "@/lib/printer/receipt";
+import { describePrinter, usePrinterSettings } from "@/lib/printer/settings";
 
 type Props = {
   branchId: string;
@@ -11,6 +14,8 @@ type Props = {
   part: "all" | "market" | "cook";
   servings: number | null;
   registered: { date: string; servings: number }[];
+  /** Phiếu dạng khối để in thẳng qua Bluetooth / Wi-Fi */
+  receipt: Receipt;
 };
 
 const PARTS = [
@@ -20,8 +25,22 @@ const PARTS = [
 ] as const;
 
 /** Thanh điều khiển trên màn hình (không in ra): chọn phần in, số suất, bấm In. */
-export default function PrintToolbar({ branchId, from, to, part, servings, registered }: Props) {
+export default function PrintToolbar({ branchId, from, to, part, servings, registered, receipt }: Props) {
   const router = useRouter();
+  const printer = usePrinterSettings();
+  const [printing, setPrinting] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const doPrint = async () => {
+    setError("");
+    setPrinting("Đang in…");
+    try {
+      await printReceipt(receipt, { settings: printer, onProgress: (p) => setPrinting(`Đang gửi ${p}%…`) });
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setPrinting(null);
+    }
+  };
   const [s, setS] = useState(servings ? String(servings) : "");
   const go = (patch: Record<string, string>) => {
     const q = new URLSearchParams({ branch: branchId, from, to, part, ...(servings && { s: String(servings) }), ...patch });
@@ -58,12 +77,20 @@ export default function PrintToolbar({ branchId, from, to, part, servings, regis
           />
           <button type="submit" className="btn-secondary px-3 py-1.5">Đổi suất</button>
         </form>
-        <button type="button" className="btn-primary ml-auto px-4 py-1.5" onClick={() => window.print()}>🖨️ In</button>
+        <button type="button" className="btn-primary ml-auto px-4 py-1.5" disabled={printing !== null} onClick={doPrint}>
+          {printing ?? "🖨️ In"}
+        </button>
       </div>
+      <p className="mx-auto mt-1 flex max-w-xl flex-wrap items-center gap-x-2 text-xs">
+        <span className="text-neutral-500">Máy in:</span>
+        <span className="font-medium">{describePrinter(printer)}</span>
+        <Link href="/settings/printer" className="text-neutral-500 underline">Cài đặt máy in</Link>
+      </p>
+      {error && <p className="alert-error mx-auto mt-2 max-w-xl text-sm" role="alert">{error}</p>}
       <p className="mx-auto mt-1 max-w-xl text-xs text-neutral-500">
         Số suất theo đăng ký: {registered.length ? registered.map((d) => d.servings).join(" + ") : 0}
-        {servings ? ` → đang in theo ${servings} suất/ngày` : ""}. Khi in: chọn máy in hóa đơn, khổ giấy 80 mm, lề “Không”, tỉ lệ 100%,
-        tắt “Đầu trang và chân trang”.
+        {servings ? ` → đang in theo ${servings} suất/ngày` : ""}.
+        {printer.mode === "system" && " Khi in: chọn máy in hóa đơn, khổ giấy 80 mm, lề “Không”, tỉ lệ 100%, tắt “Đầu trang và chân trang”."}
       </p>
     </div>
   );

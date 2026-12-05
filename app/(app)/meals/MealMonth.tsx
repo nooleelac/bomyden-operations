@@ -5,11 +5,14 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ABSENCE_LABELS, canSelfRegister, dayLabel, weekdayOf, type AbsenceReason } from "@/lib/meals";
 import { withNetworkGuard } from "@/lib/action-state";
-import { registerMeal, type SaveResult } from "./actions";
+import { chooseMealDish, registerMeal, type SaveResult } from "./actions";
 
 export type MonthDay = {
   date: string;
-  dishes: { id: string; name: string }[];
+  /** eaters: số NV ăn món này (chỉ người xem công thức thấy) */
+  dishes: { id: string; name: string; eaters: number | null }[];
+  /** Các món mình đã bỏ (khi đã chọn Ăn) */
+  mySkipped: string[];
   note: string | null;
   /** true = ăn, false = không ăn, null = chưa đăng ký */
   mine: boolean | null;
@@ -57,6 +60,17 @@ export default function MealMonth({ branchId, days, today, nowTime, deadline, ca
       setMessage(result.message ? { ok: result.ok, text: result.message } : null);
       setBusyDate(null);
       setSkipNote(result.ok && !eating ? busy : null);
+      if (result.ok) router.refresh();
+    });
+  };
+
+  const toggleDish = (date: string, dishId: string, eat: boolean) => {
+    setBusyDate(`${date}:${dishId}`);
+    startTransition(async () => {
+      const result = await withNetworkGuard(chooseMealDish)(branchId, date, dishId, eat);
+      setMessage(result.ok ? null : { ok: false, text: result.message });
+      setBusyDate(null);
+      setSkipNote(result.ok && "dayEating" in result && result.dayEating === false ? date : null);
       if (result.ok) router.refresh();
     });
   };
@@ -109,7 +123,38 @@ export default function MealMonth({ branchId, days, today, nowTime, deadline, ca
                 </div>
 
                 <div className="min-w-0 flex-1 basis-48">
-                  {hasMeal ? (
+                  {hasMeal && canRegister && !d.myAbsence && d.mine === true ? (
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Chọn món ${dayLabel(d.date)}`}>
+                      {d.dishes.map((x) => {
+                        const eat = !d.mySkipped.includes(x.id);
+                        const label = (
+                          <>
+                            <span aria-hidden>{eat ? "✓" : "✕"}</span>
+                            <span className={eat ? "" : "line-through"}>{x.name}</span>
+                            {busyDate === `${d.date}:${x.id}` && <span>…</span>}
+                          </>
+                        );
+                        const cls = `inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-sm ${
+                          eat ? "border-green-300 bg-green-50 text-green-900" : "border-neutral-300 bg-neutral-100 text-neutral-500"
+                        }`;
+                        return editable ? (
+                          <button
+                            key={x.id}
+                            type="button"
+                            disabled={pending}
+                            aria-pressed={eat}
+                            title={eat ? "Bấm để bỏ món này" : "Bấm để ăn lại món này"}
+                            className={cls}
+                            onClick={() => toggleDish(d.date, x.id, !eat)}
+                          >
+                            {label}
+                          </button>
+                        ) : (
+                          <span key={x.id} className={cls}>{label}</span>
+                        );
+                      })}
+                    </div>
+                  ) : hasMeal ? (
                     <p className="text-sm">{d.dishes.map((x) => x.name).join(" · ")}</p>
                   ) : (
                     <p className="text-sm text-neutral-400">Chưa có thực đơn / không nấu</p>
@@ -123,6 +168,11 @@ export default function MealMonth({ branchId, days, today, nowTime, deadline, ca
                       🍚 <strong>{d.eating + d.extra}</strong> suất ({d.eating} NV{d.extra ? ` + ${d.extra} thêm` : ""}) · {d.notEating} không ăn ·{" "}
                       {d.absent > 0 && `${d.absent} nghỉ / không ca · `}
                       {Math.max(0, staffCount - d.eating - d.notEating - d.absent)} chưa đăng ký
+                      {d.dishes.some((x) => x.eaters !== null && x.eaters !== d.eating) && (
+                        <span className="block">
+                          Theo món: {d.dishes.map((x) => `${x.name} ${(x.eaters ?? 0) + d.extra}`).join(" · ")}
+                        </span>
+                      )}
                     </p>
                   )}
                 </div>

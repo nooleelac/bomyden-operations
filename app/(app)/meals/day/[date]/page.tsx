@@ -6,7 +6,7 @@ import { canViewMealRecipes, isManagerOrAdmin, ROLE_LABELS } from "@/lib/auth/ro
 import { getMyBranches } from "@/lib/branches";
 import { createClient } from "@/lib/supabase/server";
 import { dayLabel, mondayOf, monthDates } from "@/lib/meals";
-import { loadMealAbsences } from "@/lib/meals-data";
+import { countDishEaters, loadDishSkips, loadMealAbsences } from "@/lib/meals-data";
 import { isValidDateString } from "@/lib/time";
 import DayMenuEditor from "./DayMenuEditor";
 import DayRegistrations from "./DayRegistrations";
@@ -28,7 +28,7 @@ export default async function MealDayPage({ params, searchParams }: PageProps<"/
   const manager = isManagerOrAdmin(me.role);
 
   const supabase = await createClient();
-  const [{ data: day, error }, { data: dishes }, { data: regs }, { data: staff }, absences] = await Promise.all([
+  const [{ data: day, error }, { data: dishes }, { data: regs }, { data: staff }, absences, skips] = await Promise.all([
     supabase
       .from("meal_days")
       .select("id, extra_servings, note, meal_day_dishes(sort_order, dish:meal_dishes(id, name, category))")
@@ -43,6 +43,7 @@ export default async function MealDayPage({ params, searchParams }: PageProps<"/
       .eq("branch_id", branchId)
       .eq("employee.is_active", true),
     loadMealAbsences(branchId, date, date),
+    loadDishSkips(branchId, date, date),
   ]);
   if (error) throw new Error("Không tải được thực đơn ngày.");
 
@@ -58,12 +59,27 @@ export default async function MealDayPage({ params, searchParams }: PageProps<"/
     .sort((a, b) => a.full_name.localeCompare(b.full_name, "vi"))
     .map((e) => {
       const reg = (regs ?? []).find((r) => r.employee_id === e.id);
-      return { id: e.id, name: e.full_name, role: ROLE_LABELS[e.role], eating: reg ? reg.eating : null, absence: absences.get(date)?.get(e.id) ?? null };
+      return {
+        id: e.id,
+        name: e.full_name,
+        role: ROLE_LABELS[e.role],
+        eating: reg ? reg.eating : null,
+        absence: absences.get(date)?.get(e.id) ?? null,
+        skipped: [...(skips.get(date)?.get(e.id) ?? [])].filter((id) => menu.some((m) => m.id === id)),
+      };
     });
   const working = people.filter((p) => !p.absence);
   const absent = people.length - working.length;
   const eating = working.filter((p) => p.eating === true).length;
   const extra = day?.extra_servings ?? 0;
+  const eaters = countDishEaters(
+    (regs ?? []).map((r) => ({ ...r, menu_date: date })),
+    date,
+    absences,
+    skips,
+    menu.map((m) => m.id)
+  );
+  const dishServings = (id: string) => (eaters.get(id) ?? 0) + extra;
   const month = date.slice(0, 7);
   const monthEnd = monthDates(month).at(-1)!;
 
@@ -100,9 +116,18 @@ export default async function MealDayPage({ params, searchParams }: PageProps<"/
           <ul className="divide-y divide-neutral-100">
             {menu.map((d) => (
               <li key={d.id}>
-                <Link href={`/meals/dishes/${d.id}?servings=${eating + extra}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-neutral-50">
-                  <span className="font-medium">{d.name}</span>
-                  <span className="text-sm text-neutral-500">{d.category ? `${d.category} · ` : ""}Công thức →</span>
+                <Link href={`/meals/dishes/${d.id}?servings=${dishServings(d.id)}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-neutral-50">
+                  <span className="min-w-0">
+                    <span className="block font-medium">{d.name}</span>
+                    {d.category && <span className="block text-xs text-neutral-500">{d.category}</span>}
+                  </span>
+                  <span className="shrink-0 text-right text-sm">
+                    <strong className="text-base">{dishServings(d.id)}</strong> suất
+                    {(eaters.get(d.id) ?? 0) !== eating && (
+                      <span className="block text-xs text-neutral-500">{eating - (eaters.get(d.id) ?? 0)} người bỏ món</span>
+                    )}
+                    <span className="block text-xs text-neutral-500">Công thức →</span>
+                  </span>
                 </Link>
               </li>
             ))}
@@ -124,7 +149,7 @@ export default async function MealDayPage({ params, searchParams }: PageProps<"/
         />
       )}
 
-      <DayRegistrations branchId={branchId} date={date} people={people} canEdit={manager} />
+      <DayRegistrations branchId={branchId} date={date} people={people} dishes={menu.map((m) => ({ id: m.id, name: m.name }))} canEdit={manager} />
     </div>
   );
 }

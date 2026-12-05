@@ -5,7 +5,7 @@ import { canViewMealRecipes, isAdmin, isManagerOrAdmin } from "@/lib/auth/roles"
 import { getMyBranches } from "@/lib/branches";
 import { createClient } from "@/lib/supabase/server";
 import { isValidMonth, monthDates, monthLabel, shiftMonth } from "@/lib/meals";
-import { loadMealAbsences } from "@/lib/meals-data";
+import { countDishEaters, loadDishSkips, loadMealAbsences } from "@/lib/meals-data";
 import { vnDateString } from "@/lib/time";
 import BranchChips from "../inventory/BranchChips";
 import MealMonth, { type MonthDay } from "./MealMonth";
@@ -32,7 +32,7 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
   const recipes = canViewMealRecipes(me.role);
 
   const supabase = await createClient();
-  const [{ data: days, error }, { data: regs }, { data: settings }, { data: membership }, { data: staff }, absences] = await Promise.all([
+  const [{ data: days, error }, { data: regs }, { data: settings }, { data: membership }, { data: staff }, absences, skips] = await Promise.all([
     supabase
       .from("meal_days")
       .select("id, menu_date, extra_servings, note, meal_day_dishes(sort_order, dish:meal_dishes(id, name))")
@@ -56,6 +56,8 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
           .eq("employee.is_active", true)
       : Promise.resolve({ data: null }),
     loadMealAbsences(branchId, dates[0], dates[dates.length - 1]),
+    // RLS: NV chỉ thấy món mình bỏ; QTV / QL / Bếp chính thấy cả chi nhánh
+    loadDishSkips(branchId, dates[0], dates[dates.length - 1]),
   ]);
   if (error) throw new Error("Không tải được thực đơn.");
 
@@ -74,9 +76,11 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
     // Người nghỉ / không có ca không tính vào Ăn hay Không ăn
     const dayRegs = (regs ?? []).filter((r) => r.menu_date === date && !absent?.has(r.employee_id));
     const mine = (regs ?? []).find((r) => r.menu_date === date && r.employee_id === me.id);
+    const eaters = recipes ? countDishEaters(regs ?? [], date, absences, skips, dishes.map((x) => x.id)) : null;
     return {
       date,
-      dishes,
+      dishes: dishes.map((x) => ({ ...x, eaters: eaters?.get(x.id) ?? null })),
+      mySkipped: [...(skips.get(date)?.get(me.id) ?? [])],
       note: day?.note ?? null,
       mine: mine ? mine.eating : null,
       myAbsence: absent?.get(me.id) ?? null,
@@ -103,7 +107,8 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
       </div>
 
       <p className="alert-info mb-4">
-        Chọn <strong>Ăn</strong> hoặc <strong>Không ăn</strong> cho từng ngày. Hạn đăng ký / hủy: <strong>trước {deadline}</strong> cùng ngày
+        Chọn <strong>Ăn</strong> hoặc <strong>Không ăn</strong> cho từng ngày. Đã chọn Ăn thì mặc định ăn tất cả món — <strong>bấm vào món</strong> nào
+        không ăn để bỏ món đó (giúp bếp mua đúng khẩu phần). Hạn đăng ký / hủy: <strong>trước {deadline}</strong> cùng ngày
         — sau giờ này nhờ Quản lý sửa giúp. Ngày bạn <strong>nghỉ phép</strong> hoặc <strong>không có ca</strong> sẽ tự động không tính suất.
       </p>
 
