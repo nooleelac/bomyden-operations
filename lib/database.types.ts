@@ -2688,6 +2688,8 @@ export type Database = {
         | "auto_checkout"
         | "handover_new"
         | "handover_disputed"
+        | "meal_reminder"
+        | "meal_summary"
       salary_advance_status: "pending" | "approved" | "rejected" | "cancelled"
       shift_status: "draft" | "published" | "cancelled"
       request_kind: "leave" | "late" | "early_leave" | "swap"

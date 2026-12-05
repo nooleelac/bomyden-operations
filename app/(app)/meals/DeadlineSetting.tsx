@@ -15,7 +15,7 @@ export default function DeadlineSetting({ deadline }: { deadline: string }) {
   return (
     <section className="card mt-6 p-4">
       <h2 className="text-sm font-semibold text-neutral-700">⚙️ Hạn đăng ký suất ăn (QTV)</h2>
-      <p className="mb-3 text-xs text-neutral-500">Nhân viên tự đăng ký / hủy suất ăn của ngày hôm đó trước giờ này. Áp dụng mọi chi nhánh.</p>
+      <p className="mb-3 text-xs text-neutral-500">Nhân viên tự đăng ký / hủy suất ăn của ngày hôm đó trước giờ này. Áp dụng mọi chi nhánh. Thông báo đẩy: nhắc NV chưa đăng ký 1 tiếng trước hạn; đúng giờ chốt báo Quản lý + Bếp chính số suất từng món.</p>
       <form
         className="flex flex-wrap items-center gap-2"
         onSubmit={(e) => {
