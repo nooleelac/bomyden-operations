@@ -47,6 +47,7 @@ export const getModules = cache(async (employee: CurrentEmployee): Promise<AppMo
       icon: "🧾",
     },
     isAdmin(employee.role) && { title: "Thương hiệu", short: "Thương hiệu", description: "Logo, tên app, màu sắc", href: "/settings/branding", icon: "🎨" },
+    canViewMealRecipes(employee.role) && { title: "Máy in", short: "Máy in", description: "Bluetooth, Wi-Fi / LAN, khổ giấy, in thử", href: "/settings/printer", icon: "🖨️" },
     isAdmin(employee.role) && { title: "Nhật ký thao tác", short: "Nhật ký", description: "Ai đã thêm, sửa, xóa, duyệt gì — lúc nào", href: "/audit-log", icon: "📜" },
     {
       title: "Cơm nhân viên",
