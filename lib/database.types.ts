@@ -1943,6 +1943,29 @@ export type Database = {
           { foreignKeyName: "meal_registrations_employee_id_fkey"; columns: ["employee_id"]; isOneToOne: false; referencedRelation: "employees"; referencedColumns: ["id"] },
         ]
       }
+      print_stations: {
+        Row: {
+          id: string; branch_id: string; name: string; printer_host: string; printer_port: number
+          last_seen_at: string | null; printer_ok: boolean | null; printer_error: string | null; printer_checked_at: string | null
+          agent_info: string | null; created_at: string
+        }
+        Insert: never
+        Update: never
+        Relationships: [
+          { foreignKeyName: "print_stations_branch_id_fkey"; columns: ["branch_id"]; isOneToOne: false; referencedRelation: "branches"; referencedColumns: ["id"] },
+        ]
+      }
+      print_jobs: {
+        Row: {
+          id: string; station_id: string; label: string; status: Database["public"]["Enums"]["print_job_status"]; error: string | null
+          created_by: string | null; created_at: string; claimed_at: string | null; finished_at: string | null
+        }
+        Insert: never
+        Update: never
+        Relationships: [
+          { foreignKeyName: "print_jobs_station_id_fkey"; columns: ["station_id"]; isOneToOne: false; referencedRelation: "print_stations"; referencedColumns: ["id"] },
+        ]
+      }
       meal_dish_skips: {
         Row: { branch_id: string; menu_date: string; employee_id: string; dish_id: string; updated_at: string; updated_by: string | null }
         Insert: never
@@ -2230,6 +2253,26 @@ export type Database = {
       set_meal_registration: {
         Args: { p_branch_id: string; p_dates: string[]; p_eating: boolean; p_employee_id?: string }
         Returns: number
+      }
+      create_print_station: {
+        Args: { p_branch_id: string; p_name: string; p_host: string; p_port: number }
+        Returns: { id: string; token: string }[]
+      }
+      update_print_station: {
+        Args: { p_id: string; p_name: string; p_host: string; p_port: number }
+        Returns: undefined
+      }
+      rotate_print_station_token: {
+        Args: { p_id: string }
+        Returns: string
+      }
+      delete_print_station: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      create_print_job: {
+        Args: { p_station_id: string; p_payload: string; p_label?: string }
+        Returns: string
       }
       set_meal_dish_choice: {
         Args: { p_branch_id: string; p_date: string; p_dish_id: string; p_eating: boolean; p_employee_id?: string }
@@ -2663,6 +2706,7 @@ export type Database = {
     }
     Enums: {
       handover_status: "pending" | "confirmed" | "disputed"
+      print_job_status: "queued" | "printing" | "done" | "failed"
       payment_method: "cash" | "transfer" | "other"
       stock_movement_kind: "receipt" | "receipt_cancel" | "adjust" | "count" | "issue" | "issue_cancel" | "transfer_in" | "transfer_in_cancel"
       stock_issue_kind: "waste" | "transfer" | "other"

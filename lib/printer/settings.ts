@@ -6,7 +6,7 @@ import { useSyncExternalStore } from "react";
  * Cài đặt máy in lưu trên TỪNG THIẾT BỊ (localStorage): mỗi điện thoại / máy tính tự ghép máy in của nó,
  * nên không lưu vào CSDL.
  */
-export type PrinterMode = "system" | "bluetooth" | "network";
+export type PrinterMode = "system" | "station" | "bluetooth" | "network";
 
 export type PrinterSettings = {
   mode: PrinterMode;
@@ -26,6 +26,8 @@ export type PrinterSettings = {
     /** Gửi chậm từng gói nhỏ — bật khi in bị mất chữ / đứt đoạn */
     slow: boolean;
   };
+  /** Trạm in (máy tính Windows ở quán gửi lệnh tới máy in LAN cổng 9100) */
+  station: { id: string; name: string };
   network: {
     host: string;
     port: number;
@@ -43,6 +45,7 @@ export const DEFAULT_PRINTER: PrinterSettings = {
   copies: 1,
   scale: 1,
   bluetooth: { name: "", id: "", slow: false },
+  station: { id: "", name: "" },
   network: { host: "", port: 443, https: true, deviceId: "local_printer" },
 };
 
@@ -59,6 +62,7 @@ function parse(raw: string | null): PrinterSettings {
       ...DEFAULT_PRINTER,
       ...v,
       bluetooth: { ...DEFAULT_PRINTER.bluetooth, ...v.bluetooth },
+      station: { ...DEFAULT_PRINTER.station, ...v.station },
       network: { ...DEFAULT_PRINTER.network, ...v.network },
     };
   } catch {
@@ -113,6 +117,7 @@ export function paperDots(paper: 58 | 80): number {
 
 export function describePrinter(s: PrinterSettings): string {
   if (s.mode === "bluetooth") return s.bluetooth.name ? `Bluetooth · ${s.bluetooth.name}` : "Bluetooth (chưa ghép)";
-  if (s.mode === "network") return s.network.host ? `Wi-Fi/LAN · ${s.network.host}` : "Wi-Fi/LAN (chưa nhập IP)";
+  if (s.mode === "station") return s.station.id ? `Trạm in · ${s.station.name}` : "Trạm in (chưa chọn)";
+  if (s.mode === "network") return s.network.host ? `Epson ePOS · ${s.network.host}` : "Epson ePOS (chưa nhập IP)";
   return "Hộp thoại in của máy";
 }

@@ -26,6 +26,7 @@ export type LiveTable =
   | "meal_settings"
   | "notifications"
   | "payroll_adjustments"
+  | "print_stations"
   | "payroll_profiles"
   | "payroll_settings"
   | "payslips"
@@ -99,6 +100,7 @@ const ROUTES: [prefix: string, tables: LiveTable[]][] = [
   ["/handover", ["shift_handovers", "shift_handover_lines", "handover_items", "handover_item_staff", "handover_receivers", ...STAFF]],
   ["/meals", ["meal_settings", "meal_dishes", "meal_dish_ingredients", "meal_days", "meal_day_dishes", "meal_registrations", "meal_dish_skips", "shifts", "schedule_requests", ...STAFF]],
   ["/notifications", ["notifications"]],
+  ["/settings/printer", ["print_stations", ...STAFF]],
   ["/account", ["employees", "employee_branches"]],
   ["/audit-log", ["audit_logs"]],
 ];

@@ -3,17 +3,23 @@
 import type { Receipt } from "./receipt";
 import { renderReceipt } from "./render";
 import { loadPrinterSettings, paperDots, savePrinterSettings, type PrinterSettings } from "./settings";
+import { sendViaStation } from "./station";
 import { buildEscPos, sendBluetooth, sendNetwork } from "./transports";
 
 /**
  * In một phiếu theo cài đặt máy in của thiết bị này.
  * - system: mở hộp thoại in của trình duyệt (máy in Wi-Fi/LAN/USB đã cài trên máy, AirPrint…) — dùng HTML của trang.
+ * - station: gửi qua trạm in (máy tính ở quán) tới máy in LAN cổng 9100, chờ tới khi in xong.
  * - bluetooth / network: vẽ phiếu thành ảnh rồi gửi thẳng tới máy in, không qua hộp thoại.
  * Phải gọi ngay trong sự kiện bấm nút (Bluetooth cần thao tác người dùng để mở danh sách thiết bị).
  */
 export async function printReceipt(receipt: Receipt, opts?: {
     settings?: PrinterSettings;
     onProgress?: (pct: number) => void;
+    /** Trạng thái chữ (trạm in: đang gửi / chờ trạm / đang in) */
+    onStatus?: (text: string) => void;
+    /** Tên phiếu (hiện trong nhật ký trạm in) */
+    label?: string;
     /** Chế độ hộp thoại: in phiếu dạng ảnh trong khung ẩn thay vì in cả trang đang mở */
     dialogAsImage?: boolean;
   }) {
@@ -26,7 +32,9 @@ export async function printReceipt(receipt: Receipt, opts?: {
   const images = renderReceipt(receipt, paperDots(s.paper), s.scale);
   const copies = Math.max(1, Math.min(5, s.copies));
   const all = Array.from({ length: copies }, () => images).flat();
-  if (s.mode === "bluetooth") {
+  if (s.mode === "station") {
+    await sendViaStation(s.station.id, buildEscPos(all, s), opts?.label ?? "Phiếu in", opts?.onStatus);
+  } else if (s.mode === "bluetooth") {
     const repaired = await sendBluetooth(buildEscPos(all, s), s, opts?.onProgress);
     if (repaired) savePrinterSettings({ ...s, bluetooth: { ...s.bluetooth, ...repaired } });
   } else {

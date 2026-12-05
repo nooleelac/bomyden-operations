@@ -30,11 +30,19 @@ export default function PrintToolbar({ branchId, from, to, part, servings, regis
   const printer = usePrinterSettings();
   const [printing, setPrinting] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [done, setDone] = useState("");
   const doPrint = async () => {
     setError("");
+    setDone("");
     setPrinting("Đang in…");
     try {
-      await printReceipt(receipt, { settings: printer, onProgress: (p) => setPrinting(`Đang gửi ${p}%…`) });
+      await printReceipt(receipt, {
+        settings: printer,
+        label: "Phiếu cơm " + from,
+        onProgress: (p) => setPrinting(`Đang gửi ${p}%…`),
+        onStatus: setPrinting,
+      });
+      if (printer.mode !== "system") setDone("✅ Đã in xong.");
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -87,6 +95,7 @@ export default function PrintToolbar({ branchId, from, to, part, servings, regis
         <Link href="/settings/printer" className="text-neutral-500 underline">Cài đặt máy in</Link>
       </p>
       {error && <p className="alert-error mx-auto mt-2 max-w-xl text-sm" role="alert">{error}</p>}
+      {done && <p className="alert-success mx-auto mt-2 max-w-xl text-sm" role="status">{done}</p>}
       <p className="mx-auto mt-1 max-w-xl text-xs text-neutral-500">
         Số suất theo đăng ký: {registered.length ? registered.map((d) => d.servings).join(" + ") : 0}
         {servings ? ` → đang in theo ${servings} suất/ngày` : ""}.
