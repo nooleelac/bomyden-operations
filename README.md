@@ -69,7 +69,7 @@ proxy.ts                 làm mới phiên + chuyển hướng khi chưa đăng 
 
 ## Bảng lương
 
-- **Hồ sơ lương** từng NV: theo giờ / theo ca / cố định (÷ ngày công chuẩn × ngày đi làm, tối đa = lương), kỳ tuần (T2–CN)
+- **Hồ sơ lương** từng NV: theo giờ / theo ca / cố định (÷ ngày công chuẩn × ngày đi làm; làm vượt công chuẩn được trả thêm), kỳ tuần (T2–CN)
   hoặc tháng, tăng ca (giờ vượt chuẩn mỗi ngày), phụ cấp cố định/kỳ & theo ngày công, mức phạt riêng (ghi đè mức chung).
 - **Tự tính** từ chấm công (chỉ ca đã ra ca) + checklist: phạt trễ (lần vào ca đầu ngày > giờ vào ca mặc định + ân hạn),
   "Không đạt" & làm trễ (người đánh dấu), không làm (người chính, hoặc người thay thế nếu người chính nghỉ).
