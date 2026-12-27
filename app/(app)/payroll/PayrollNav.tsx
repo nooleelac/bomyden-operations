@@ -1,10 +1,11 @@
 import Link from "next/link";
 
 /** Thanh điều hướng các trang bảng lương */
-export default function PayrollNav({ active, isAdmin }: { active: "overview" | "advances" | "profiles" | "settings"; isAdmin: boolean }) {
+export default function PayrollNav({ active, isAdmin }: { active: "overview" | "advances" | "bonuses" | "profiles" | "settings"; isAdmin: boolean }) {
   const tabs = [
     { key: "overview", href: "/payroll", label: "Bảng lương" },
     { key: "advances", href: "/payroll/advances", label: "Ứng lương" },
+    { key: "bonuses", href: "/payroll/bonuses", label: "Thưởng" },
     { key: "profiles", href: "/payroll/profiles", label: "Hồ sơ lương" },
     ...(isAdmin ? [{ key: "settings", href: "/payroll/settings", label: "Cài đặt" }] : []),
   ];

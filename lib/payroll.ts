@@ -211,3 +211,41 @@ export type SalaryAdvanceQueueItem = SalaryAdvanceItem & {
   full_name: string;
   quota: AdvanceQuota | null;
 };
+
+// ---------------------------------------------------------------------
+// Chương trình thưởng theo ngày (hàm DB bonus_overview)
+// ---------------------------------------------------------------------
+export type BonusStatus = "pending" | "eligible" | "review" | "failed";
+
+export type BonusItem = {
+  employee_id: string;
+  full_name: string;
+  is_active: boolean;
+  has_profile: boolean;
+  /** Phiếu lương kỳ chứa khoản thưởng đã chốt */
+  locked: boolean;
+  days: { date: string; amount: number }[];
+  /** Tiền theo ngày đã đi làm (chưa xét điều kiện) */
+  accrued: number;
+  /** Tiền được nhận (0 khi chưa đủ điều kiện) */
+  amount: number;
+  status: BonusStatus;
+  reason: string;
+  decision: "eligible" | "excluded" | null;
+  note: string | null;
+  paid_amount: number | null;
+  paid_at: string | null;
+};
+
+export type BonusProgram = {
+  id: string;
+  name: string;
+  rule: "stay_until_end" | "return_on_start";
+  start_date: string;
+  end_date: string;
+  pay_date: string;
+  day_amounts: Record<string, number>;
+  is_active: boolean;
+  updated_at: string;
+  items: BonusItem[];
+};

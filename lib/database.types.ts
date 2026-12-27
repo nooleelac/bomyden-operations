@@ -2492,6 +2492,22 @@ export type Database = {
         Args: { p_id: string }
         Returns: undefined
       }
+      bonus_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      set_bonus_decision: {
+        Args: { p_program_id: string; p_employee_id: string; p_decision: string | null; p_note: string | null }
+        Returns: undefined
+      }
+      set_bonus_paid: {
+        Args: { p_program_id: string; p_employee_id: string; p_paid: boolean }
+        Returns: undefined
+      }
+      save_bonus_program: {
+        Args: { p_program_id: string; p_day_amounts: Json; p_is_active: boolean }
+        Returns: undefined
+      }
       salary_advance_queue: {
         Args: Record<PropertyKey, never>
         Returns: Json

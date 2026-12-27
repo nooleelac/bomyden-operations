@@ -7,6 +7,8 @@ export type LiveTable =
   | "attendance_corrections"
   | "audit_logs"
   | "attendance_records"
+  | "bonus_entries"
+  | "bonus_programs"
   | "branches"
   | "employee_branches"
   | "employees"
@@ -73,6 +75,8 @@ const INVENTORY: LiveTable[] = [
   "invoice_scans",
 ];
 const PAYROLL: LiveTable[] = [
+  "bonus_programs",
+  "bonus_entries",
   "payroll_profiles",
   "payroll_settings",
   "payroll_adjustments",

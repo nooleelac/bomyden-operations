@@ -335,3 +335,65 @@ export async function setAutoCheckoutExempt(employeeId: string, enabled: boolean
   revalidatePayroll();
   return success(enabled ? "Đã bật miễn tự chốt ca." : "Đã tắt miễn tự chốt ca.");
 }
+
+// =====================================================================
+// CHƯƠNG TRÌNH THƯỞNG (chỉ QTV sửa; DB kiểm tra lại quyền và điều kiện)
+// =====================================================================
+export async function setBonusDecision(
+  programId: string,
+  employeeId: string,
+  _prev: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  await requireAdmin();
+  const decision = str(formData, "decision");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_bonus_decision", {
+    p_program_id: programId,
+    p_employee_id: employeeId,
+    p_decision: decision === "eligible" || decision === "excluded" ? decision : null,
+    p_note: str(formData, "note").trim() || null,
+  });
+  if (error) return fail(friendlyDbError(error));
+  revalidatePayroll();
+  return success("Đã lưu kết quả xét điều kiện.");
+}
+
+export async function setBonusPaid(programId: string, employeeId: string, paid: boolean): Promise<ActionState> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_bonus_paid", { p_program_id: programId, p_employee_id: employeeId, p_paid: paid });
+  if (error) return fail(friendlyDbError(error));
+  revalidatePayroll();
+  return success(paid ? "Đã đánh dấu trả thưởng." : "Đã bỏ đánh dấu trả thưởng.");
+}
+
+export async function saveBonusProgram(programId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const days: Record<string, number> = {};
+  const entries = [...formData.entries()]
+    .filter(([key]) => key.startsWith("day_"))
+    .map(([key, value]) => [key.slice(4), String(value)]);
+  const newDate = str(formData, "new_date");
+  const newAmount = str(formData, "new_amount").trim();
+  if (Boolean(newDate) !== Boolean(newAmount)) return fail("Ngày thưởng mới cần đủ ngày và số tiền.");
+  if (newDate) {
+    if (entries.some(([day]) => day === newDate)) return fail("Ngày này đã có trong danh sách, hãy sửa số tiền ở trên.");
+    entries.push([newDate, newAmount]);
+  }
+  for (const [day, value] of entries) {
+    const parsed = money("Mức thưởng").safeParse(value);
+    if (!parsed.success) return fail(parsed.error.issues[0].message);
+    if (parsed.data > 0) days[day] = parsed.data;
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("save_bonus_program", {
+    p_program_id: programId,
+    p_day_amounts: days,
+    p_is_active: formData.get("is_active") === "on",
+  });
+  if (error) return fail(friendlyDbError(error));
+  revalidatePayroll();
+  return success("Đã lưu chương trình thưởng.");
+}

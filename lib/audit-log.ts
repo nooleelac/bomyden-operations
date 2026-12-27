@@ -22,7 +22,7 @@ export const AUDIT_GROUPS: AuditGroup[] = [
   {
     key: "payroll",
     label: "Lương",
-    tables: ["payroll_profiles", "payroll_settings", "payroll_adjustments", "payslips", "salary_advances"],
+    tables: ["payroll_profiles", "payroll_settings", "payroll_adjustments", "payslips", "salary_advances", "bonus_programs", "bonus_entries"],
   },
   {
     key: "inventory",
@@ -54,6 +54,8 @@ const TABLE_LABELS: Record<string, string> = {
   payroll_adjustments: "Thưởng / trừ lương",
   payslips: "Phiếu lương",
   salary_advances: "Đơn ứng lương",
+  bonus_programs: "Chương trình thưởng",
+  bonus_entries: "Xét / trả thưởng chương trình",
   inventory_items: "Nguyên liệu",
   inventory_item_units: "Đơn vị quy đổi",
   stock_receipts: "Phiếu nhập kho",
@@ -230,6 +232,9 @@ const FIELD_LABELS: Record<string, string> = {
   deactivated_at: "Khóa lúc",
   urgent_resolved_at: "Đã xử lý gấp lúc",
   finalized_at: "Chốt lúc",
+  day_amounts: "Mức thưởng theo ngày",
+  decision: "Kết quả xét thưởng",
+  paid_at: "Trả lúc",
 };
 
 const FIELD_ORDER = Object.keys(FIELD_LABELS);
@@ -254,6 +259,8 @@ const HIDDEN_FIELDS = new Set([
   "last_corrected_by",
   "last_corrected_at",
   "finalized_by",
+  "program_id",
+  "paid_by",
   "photo_path",
   "photo_purged_at",
   "scan_id",
@@ -353,6 +360,7 @@ const ENUM_LABELS: Record<string, Record<string, string>> = {
   pay_type: PAY_TYPE_LABELS,
   pay_period: PAY_PERIOD_LABELS,
   method: PAYMENT_METHOD_LABELS,
+  decision: { eligible: "Đủ điều kiện", excluded: "Loại" },
   check_in_method: { gps: "GPS", wifi: "Wi-Fi", manual: "Thủ công" },
   check_out_method: { gps: "GPS", wifi: "Wi-Fi", manual: "Thủ công", auto: "Tự chốt (quên ra ca)" },
   frequency: { daily: "Hằng ngày", weekly: "Theo thứ", monthly: "Theo ngày tháng" },
@@ -396,6 +404,10 @@ export function formatValue(table: string, field: string, value: unknown, refs: 
     if (d) return `${d[3]}/${d[2]}/${d[1]}`;
     if (/^\d{2}:\d{2}:\d{2}$/.test(value)) return value.slice(0, 5);
     return value;
+  }
+  if (field === "day_amounts" && isObject(value)) {
+    const days = Object.entries(value).sort(([x], [y]) => x.localeCompare(y));
+    return days.map(([d, v]) => `${d.slice(8, 10)}/${d.slice(5, 7)}: ${money.format(Number(v))}đ`).join(", ");
   }
   if (Array.isArray(value)) return value.length ? value.join(", ") : "—";
   if (typeof value === "number") return money.format(value);

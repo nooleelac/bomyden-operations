@@ -79,6 +79,11 @@ proxy.ts                 làm mới phiên + chuyển hướng khi chưa đăng 
   Hồ sơ lương có mức thưởng / chỉ tiêu riêng (bỏ trống = mức chung, 0đ = không thưởng NV đó). Trang chủ NV có thẻ "Checklist tuần này"
   (`my_checklist_week`, cùng hàm `private.kpi_checklist_days` với phiếu lương): % xong đúng hạn, vạch chỉ tiêu, cột từng ngày,
   luôn nhắc "Hãy hoàn thành đủ checklist trong ngày để nhận thưởng".
+- **Chương trình thưởng** (Bảng lương → Thưởng; `bonus_programs` + `bonus_entries`, một công thức `private.bonus_status`): tiền theo ngày
+  có chấm công, vào phiếu lương của kỳ chứa ngày cuối chương trình. Tết 2027: *giữ chân* 01/01–03/02 (01/01 200k, T7 100k, CN 200k,
+  02/02 & 03/02 200k, tối đa 2,1tr; phải làm đến 03/02) và *khai trương* 11–14/02 (300k/ngày; phải chấm công ngày 11/02).
+  Nghỉ việc / chốt sớm trước ngày cuối → 0đ. Còn làm mà không chấm công ngày cuối → "Cần xét", chặn chốt phiếu tới khi QTV quyết định.
+  QTV đặc cách / loại kèm lý do, sửa mức từng ngày, đánh dấu **Đã trả** (phiếu lương trừ lại, không trả trùng). Không tính vào hạn mức ứng lương.
 - **Nhập tay**: KPI, thưởng, phụ cấp khác, khoản trừ, truy lĩnh/truy thu — bắt buộc lý do.
 - **Chốt** (`finalize_payslip`): chỉ khi kỳ đã kết thúc, không còn ca chưa ra / yêu cầu sửa chờ duyệt. Phiếu lưu ảnh chụp
   `payslips.data`, khóa cứng (không sửa/xóa). Tính đến từng đồng, làm tròn thực nhận đến 1.000đ.
